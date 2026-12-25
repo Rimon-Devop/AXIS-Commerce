@@ -1,0 +1,29 @@
+import path from 'node:path';
+import { createApp } from './app';
+import { loadConfig } from './config';
+import { connect, createIndexes, disconnect } from './db/connect';
+import { logger } from './logger';
+
+async function main(): Promise<void> {
+  const config = loadConfig();
+  await connect(config.MONGODB_URI);
+  await createIndexes();
+  const { app } = createApp(config, {
+    webRoot: path.resolve(import.meta.dirname, '../../web/dist'),
+  });
+  const server = app.listen(config.PORT, (error) => {
+    if (error) throw error;
+    logger.info({ port: config.PORT, demo: config.DEMO_MODE }, 'API ready');
+  });
+  const stop = () => {
+    server.close(() => void disconnect().then(() => process.exit(0)));
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.once('SIGTERM', stop);
+  process.once('SIGINT', stop);
+}
+
+main().catch((error: unknown) => {
+  logger.fatal(error instanceof Error ? error.message : 'Startup failed');
+  process.exit(1);
+});
