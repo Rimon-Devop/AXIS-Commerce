@@ -2,24 +2,33 @@ import type { Model } from 'mongoose';
 import { createIndexes } from '../db/connect';
 import {
   AuditLog,
+  Automation,
   Channel,
   Command,
   Counter,
   Customer,
+  DailySummaryModel,
   EventDelivery,
   Fulfillment,
+  ImportRun,
+  InboxMessage,
+  Integration,
   InventoryBalance,
+  JobModel,
   Location,
   Membership,
   Movement,
   Note,
+  Notification,
   Order,
   Payment,
   Product,
   Receipt,
   Reservation,
   SessionModel,
+  ShopRecord,
   StoreModel,
+  SyncRunModel,
   TrackingEvent,
   TrackingSource,
   User,
@@ -50,6 +59,13 @@ const MODELS: Record<keyof SeedData, unknown> = {
   sources: TrackingSource,
   trackingEvents: TrackingEvent,
   deliveries: EventDelivery,
+  automations: Automation,
+  integrations: Integration,
+  shopRecords: ShopRecord,
+  jobs: JobModel,
+  syncRuns: SyncRunModel,
+  inbox: InboxMessage,
+  notifications: Notification,
 };
 
 /** Replaces the seeded collections. Callers decide whether that is allowed. */
@@ -57,6 +73,8 @@ export async function loadSeed(data: SeedData): Promise<Record<string, number>> 
   await SessionModel.deleteMany({});
   await Command.deleteMany({});
   await Receipt.deleteMany({});
+  await ImportRun.deleteMany({});
+  await DailySummaryModel.deleteMany({});
   for (const model of Object.values(MODELS) as Model<unknown>[]) await model.deleteMany({});
   // Unique rules hold from the first row on.
   await createIndexes();

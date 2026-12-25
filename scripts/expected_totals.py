@@ -7,6 +7,7 @@ date library, and line items instead of stored order totals.
 import json
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -138,6 +139,48 @@ def tracking(store, zone, first, last):
     return out
 
 
+def minor(text):
+    value = Decimal(text) * 100
+    assert value == int(value), text
+    return int(value)
+
+
+def after_sync(store, orders, zone, first, last):
+    """What November should look like once everything the other shop holds has been read."""
+    remote = [r["payload"] for r in raw["shopRecords"] if r["workspaceId"] == store["workspaceId"]]
+    shop = {str(p["id"]): p for p in remote if "line_items" in p}
+    if not shop:
+        return None
+    net = count = 0
+    for order in orders:
+        local = instant(order["orderedAt"]).astimezone(zone).date()
+        kept = order["externalId"] not in shop and order["status"] in ("confirmed", "completed")
+        if kept and first <= local <= last:
+            count += 1
+            net += sum(i["unitPriceMinor"] * i["quantity"] - i["discountMinor"] for i in order["items"])
+    for order in shop.values():
+        local = instant(order["date_created_gmt"] + "Z").astimezone(zone).date()
+        if order["status"] in ("cancelled", "refunded", "failed") or not first <= local <= last:
+            continue
+        count += 1
+        net += sum(minor(line["total"]) for line in order["line_items"])
+    known = {o["externalId"]: o for o in orders}
+    return {
+        "netSalesMinor": net,
+        "orderCount": count,
+        "orders": len(set(known) | set(shop)),
+        "created": sum(1 for number in shop if number not in known),
+        "updated": sum(
+            1
+            for number, order in shop.items()
+            if number in known and order["status"] != known[number]["sourceStatus"]
+        ),
+        "openFulfillment": sum(
+            1 for o in shop.values() if o["status"] in ("pending", "on-hold", "processing")
+        ),
+    }
+
+
 result = {"referenceAt": raw["referenceAt"], "orderDocuments": len(raw["orders"]), "stores": {}}
 for store in raw["stores"]:
     zone = ZoneInfo(store["timezone"])
@@ -214,6 +257,9 @@ for store in raw["stores"]:
         "sales": sales(orders, zone, date(2026, 11, 1), date(2026, 11, 30)),
         "salesBefore": sales(orders, zone, date(2026, 10, 2), date(2026, 10, 31)),
         "tracking": tracking(store, zone, date(2026, 11, 17), date(2026, 11, 30)),
+        "afterSync": after_sync(store, orders, zone, date(2026, 11, 1), date(2026, 11, 30))
+        if store["type"] == "imported"
+        else None,
         "openFulfillment": len(waiting),
         "lateFulfillment": sum(
             1 for o in waiting if now - instant(o["orderedAt"]) >= timedelta(hours=48)

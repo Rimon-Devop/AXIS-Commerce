@@ -5,6 +5,12 @@ import type { Role } from '@axis/contracts';
 
 import { DHAKA_CATALOG, HOME_CATALOG, NORTHGATE_CATALOG, type CatalogEntry } from './catalog';
 import { buildEvents } from './events';
+import {
+  buildIntegration,
+  lowStockAlert,
+  NO_INTEGRATION,
+  type IntegrationSeed,
+} from './integration';
 import { buildLedger, type Ledger, type Person, type Row } from './ledger';
 
 export const DEMO_EMAIL = 'demo-viewer@example.test';
@@ -167,7 +173,7 @@ const TAGS: [tag: string, every: number][] = [
 ];
 
 export type SeedOrder = ReturnType<typeof buildOrders>[number];
-export interface SeedData extends Ledger {
+export interface SeedData extends Ledger, IntegrationSeed {
   users: Row[];
   workspaces: Row[];
   memberships: Row[];
@@ -184,6 +190,7 @@ export interface SeedData extends Ledger {
   sources: Row[];
   trackingEvents: Row[];
   deliveries: Row[];
+  automations: Row[];
 }
 
 interface SeedVariant {
@@ -213,8 +220,7 @@ function buildOrders(
       times.push(new Date(firstDay + i * DAY + plan.utcOffsetHours * HOUR + minutes * 60_000));
     }
   }
-  const latest = plan.lastSyncAt ?? REFERENCE_AT;
-  const placed = times.filter((t) => t < latest).sort((a, b) => a.getTime() - b.getTime());
+  const placed = times.filter((t) => t < REFERENCE_AT).sort((a, b) => a.getTime() - b.getTime());
 
   return placed.map((orderedAt, index) => {
     const number = 1001 + index;
@@ -266,9 +272,11 @@ function buildOrders(
       customerId: customer._id,
       customerName: customer.displayName,
       orderNo: `${plan.prefix}-${number}`,
-      ...(channel.type === 'csv' || channel.type === 'simulated'
-        ? { externalId: `${channel.type}-${number}` }
-        : {}),
+      ...(channel.type === 'csv'
+        ? { externalId: `csv-${number}` }
+        : channel.type === 'simulated'
+          ? { externalId: String(number) }
+          : {}),
       status: cancelled ? 'cancelled' : open ? 'confirmed' : 'completed',
       paymentStatus: cancelled ? 'voided' : unpaid ? 'unpaid' : 'simulatedPaid',
       fulfillmentStatus: partial ? 'partiallyFulfilled' : fulfillment,
@@ -282,6 +290,9 @@ function buildOrders(
       taxMinor,
       totalMinor: merchandiseMinor - discountMinor + plan.shippingMinor + taxMinor,
       orderedAt,
+      sourceStatus: null as string | null,
+      sourceUpdatedAt: null as Date | null,
+      sourceHash: null as string | null,
       version: 0,
     };
   });
@@ -309,6 +320,8 @@ const emptySeed = (): SeedData => ({
   sources: [],
   trackingEvents: [],
   deliveries: [],
+  automations: [],
+  ...structuredClone(NO_INTEGRATION),
 });
 
 /** Adds one workspace. The key decides every ID, so a copy shares none with its original. */
@@ -334,6 +347,7 @@ function addWorkspace(
     priority,
   }));
   data.locations.push(...locations);
+  data.automations.push({ _id: oid(`${key}:automation`), workspaceId });
 
   const person = (...roles: Role[]): Person => {
     const user = SEED_USERS.find((u) => u.workspace === plan.slug && roles.includes(u.role));
@@ -417,14 +431,15 @@ function addWorkspace(
       };
     });
     data.customers.push(...customers);
-    const orders = buildOrders(
+    const placed = buildOrders(
       store,
       { workspaceId, storeId },
       variants,
       customers,
       plan.seed + position,
     );
-    data.orders.push(...orders);
+    // An imported store only has what was there at the last sync.
+    let orders = placed.filter((order) => !lastSyncAt || order.orderedAt < lastSyncAt);
 
     // Reserved stock is exactly what open orders still wait for.
     const waiting = new Map<string, number>();
@@ -462,6 +477,42 @@ function addWorkspace(
       };
     });
     data.balances.push(...balances);
+    if (lastSyncAt) {
+      const built = buildIntegration({
+        ...{ workspaceId, storeId, storeKey, lastSyncAt, currency, variants, balances, customers },
+        storeName: name,
+        prefix: store.prefix,
+        now: REFERENCE_AT,
+        taxBasisPoints: TAX_BASIS_POINTS,
+        catalog: store.catalog,
+        orders: placed,
+        operator: operations,
+        oid,
+        hex,
+      });
+      orders = built.orders;
+      for (const name of Object.keys(built.seed) as (keyof IntegrationSeed)[]) {
+        data[name].push(...built.seed[name]);
+      }
+    }
+    data.orders.push(...orders);
+    // The product that ran out last, as the alert for it would have said.
+    const out = balances.find((balance) => balance.lowSince && balance.onHand === balance.reserved);
+    const missing = variants.find((variant) => variant._id === out?.variantId);
+    if (out?.lowSince && missing && store.shopOpen) {
+      const { sku, title, label } = missing;
+      const alert = lowStockAlert(
+        {
+          ...{ workspaceId, storeId, key: storeKey, sku, oid, hex },
+          title: label ? `${title}, ${label}` : title,
+          location: locations.find((place) => place._id === out.locationId)?.name ?? '',
+        },
+        out,
+        out.lowSince,
+      );
+      data.jobs.push(...alert.jobs);
+      data.notifications.push(...alert.notifications);
+    }
 
     const ledger = buildLedger({
       workspaceId,

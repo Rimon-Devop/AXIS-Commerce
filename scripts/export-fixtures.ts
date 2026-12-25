@@ -18,5 +18,6 @@ writeFileSync(
     sources: seed.sources,
     trackingEvents: seed.trackingEvents,
     deliveries: seed.deliveries,
+    shopRecords: seed.shopRecords,
   }),
 );

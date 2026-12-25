@@ -835,6 +835,7 @@
           }
         }
       },
+      "afterSync": null,
       "openFulfillment": 12,
       "lateFulfillment": 4,
       "unpaid": 3,
@@ -1205,6 +1206,14 @@
         "ordersSha256": "fbfbe38b2e8cf0ef6cf930ea57b50e2f4f864e836f2f84acd34f0f5c3644f747"
       },
       "tracking": {},
+      "afterSync": {
+        "netSalesMinor": 6715450,
+        "orderCount": 32,
+        "orders": 60,
+        "created": 4,
+        "updated": 1,
+        "openFulfillment": 3
+      },
       "openFulfillment": 0,
       "lateFulfillment": 0,
       "unpaid": 0,
@@ -1405,6 +1414,7 @@
           }
         }
       },
+      "afterSync": null,
       "openFulfillment": 1,
       "lateFulfillment": 1,
       "unpaid": 0,
