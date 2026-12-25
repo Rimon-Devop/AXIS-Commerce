@@ -48,8 +48,17 @@ test('another workspace looks the same as a missing one', async ({ page }) => {
 test('planned modules are not links and unknown pages say so', async ({ page }) => {
   await openDemo(page);
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await expect(nav.getByRole('link')).toHaveCount(1);
+  await expect(nav.getByRole('link')).toHaveText([
+    /^Overview/,
+    /^Orders/,
+    /^Products/,
+    /^Inventory/,
+  ]);
   await expect(nav).toContainText('Planned, not built yet');
-  await page.goto('/app/tarnwood/orders');
+  await page.goto('/app/tarnwood/customers');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  for (const path of ['orders/000000000000000000000000', 'products/not-an-id']) {
+    await page.goto(`/app/tarnwood/${path}`);
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  }
 });

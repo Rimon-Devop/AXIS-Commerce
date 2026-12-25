@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, openDemo, region, settled, signIn, test } from './helpers';
+import { expect, openDemo, region, rows, settled, signIn, test } from './helpers';
 
 const totals = JSON.parse(
   readFileSync(new URL('../fixtures/expected-totals.json', import.meta.url), 'utf8'),
@@ -72,25 +72,25 @@ test('an empty period explains itself', async ({ page }) => {
 test('attention items open the matching orders and stock', async ({ page }) => {
   await openDemo(page);
   const attention = region(page, 'Needs attention');
-  const orders = region(page, 'Orders');
-  await attention.getByRole('button', { name: /waiting over 48 hours/ }).click();
-  await expect(page).toHaveURL(/queue=late/);
-  await expect(orders).toBeFocused();
-  await expect(orders.locator('tbody tr')).toHaveCount(home.lateFulfillment);
-  await attention.getByRole('button', { name: /awaiting payment/ }).click();
-  await expect(orders.locator('tbody tr')).toHaveCount(home.unpaid);
-  await attention.getByRole('button', { name: /running low/ }).click();
-  await expect(region(page, 'Low stock')).toBeFocused();
+  await attention.getByRole('link', { name: /waiting over 48 hours/ }).click();
+  await expect(page).toHaveURL(/orders\?.*queue=late/);
+  await expect(rows(page, 'Order list')).toHaveCount(home.lateFulfillment);
+  await page.goBack();
+  await attention.getByRole('link', { name: /awaiting payment/ }).click();
+  await expect(rows(page, 'Order list')).toHaveCount(home.unpaid);
+  await page.goBack();
+  await attention.getByRole('link', { name: /running low/ }).click();
+  await expect(page).toHaveURL(/inventory\?.*state=low/);
+  await expect(rows(page, 'Stock list')).toHaveCount(home.stockLow);
 });
 
-test('older orders are added below', async ({ page }) => {
+test('the order panel leads to the full list', async ({ page }) => {
   await openDemo(page);
-  const rows = region(page, 'Orders').locator('tbody tr');
-  const before = await rows.count();
-  await page.getByRole('button', { name: 'Show older orders' }).click();
-  await expect(rows).toHaveCount(before * 2);
-  const numbers = await rows.locator('th').allTextContents();
-  expect(new Set(numbers).size).toBe(before * 2);
+  const orders = region(page, 'Orders');
+  await orders.getByRole('button', { name: 'Unpaid' }).click();
+  await expect(orders.locator('tbody tr')).toHaveCount(home.unpaid);
+  await orders.getByRole('link', { name: `View all ${home.unpaid} orders` }).click();
+  await expect(page).toHaveURL(/orders\?.*queue=unpaid/);
 });
 
 test('the chart works from the keyboard and as a table', async ({ page }) => {
@@ -160,6 +160,9 @@ test('being offline is announced', async ({ page, context }) => {
 
 test('roles see only what they may', async ({ page }) => {
   await signIn(page, 'support@example.test');
+  // Support starts at orders, the first screen this role can use.
+  await expect(page.getByRole('heading', { level: 1, name: 'Orders' })).toBeVisible();
+  await page.goto('/app/tarnwood/overview');
   await expect(page.getByText('Your role does not include the overview')).toBeVisible();
   await expect(page.locator('dl')).toHaveCount(0);
   await page.getByRole('button', { name: 'Account' }).click();
@@ -168,5 +171,5 @@ test('roles see only what they may', async ({ page }) => {
   await settled(page);
   await expect(region(page, 'Sales by channel')).toBeVisible();
   await expect(region(page, 'Orders')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /waiting over 48 hours/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /waiting over 48 hours/ })).toHaveCount(0);
 });

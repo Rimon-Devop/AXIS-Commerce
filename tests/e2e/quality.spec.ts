@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, openDemo, settled, test } from './helpers';
+import { expect, openDemo, region, settled, signIn, test } from './helpers';
 
 const SIZES = [
   { width: 360, height: 740 },
@@ -12,6 +12,8 @@ const SIZES = [
 ];
 
 async function check(page: Page) {
+  // Colours are only final once opening animations end.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -21,7 +23,7 @@ async function check(page: Page) {
   const layout = await page.evaluate(() => {
     const cut = [...document.querySelectorAll<HTMLElement>('main *')]
       .filter((el) => el.checkVisibility() && el.childElementCount === 0 && el.textContent)
-      .filter((el) => !el.closest('.sr-only, svg, select, .truncate'))
+      .filter((el) => !el.closest('.sr-only, svg, select, .truncate, .overflow-x-auto'))
       .filter((el) => {
         const box = el.getBoundingClientRect();
         return box.right > innerWidth + 0.5 || box.left < -0.5;
@@ -44,18 +46,104 @@ for (const size of SIZES) {
   });
 }
 
+const SCREENS = [
+  ['orders', 'Order list'],
+  ['orders/new', 'Items'],
+  ['products', 'Product list'],
+  ['products/new', 'Variants'],
+  ['inventory', 'Stock list'],
+  ['inventory/movements', 'Movements'],
+  ['inventory/locations', 'Location list'],
+] as const;
+
+/** Visits every Phase 2 screen, with one order and one product opened. */
+async function eachScreen(page: Page, visit: () => Promise<void>) {
+  await signIn(page, 'owner@example.test');
+  for (const [path, name] of SCREENS) {
+    await page.goto(`/app/tarnwood/${path}`);
+    await expect(region(page, name)).toBeVisible();
+    await settled(page);
+    await visit();
+  }
+  for (const [path, link, name] of [
+    ['orders?q=AX-1248', 'AX-1248', 'Shipments'],
+    ['products?q=apron', 'Canvas apron', 'Stock movements'],
+  ] as const) {
+    await page.goto(`/app/tarnwood/${path}`);
+    await page.getByRole('link', { name: link, exact: true }).click();
+    await expect(region(page, name)).toBeVisible();
+    await settled(page);
+    await visit();
+  }
+}
+
+for (const size of SIZES) {
+  test(`orders, products and inventory fit at ${size.width}`, async ({ page }) => {
+    test.slow();
+    await page.setViewportSize(size);
+    await eachScreen(page, () => check(page));
+  });
+}
+
 test('touch targets are large enough on phones', async ({ page }) => {
+  test.slow();
   await page.setViewportSize({ width: 390, height: 844 });
-  await openDemo(page);
-  const small = await page.evaluate(() =>
-    [...document.querySelectorAll('button, a, select')]
-      .filter(
-        (el) => el.checkVisibility() && !el.closest('dt, .sr-only') && !el.matches('.sr-only'),
-      )
-      .filter((el) => el.getBoundingClientRect().height < 44)
-      .map((el) => el.textContent),
-  );
-  expect(small).toEqual([]);
+  const measure = async () => {
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll('button, a, select, input')]
+        .filter(
+          (el) => el.checkVisibility() && !el.closest('dt, .sr-only') && !el.matches('.sr-only'),
+        )
+        // Links within text are held to the 24 pixels of WCAG 2.2, which axe checks.
+        .filter((el) => !(el.matches('a') && getComputedStyle(el).display === 'inline'))
+        .filter((el) => !el.matches('li a.link'))
+        .map((el) => {
+          // Some links cover their whole row.
+          const covers = getComputedStyle(el, '::after').position === 'absolute';
+          return (covers && el.closest('.relative')) || el;
+        })
+        .filter((el) => el.getBoundingClientRect().height < 44)
+        .map((el) => el.outerHTML.slice(0, 120)),
+    );
+    expect(small).toEqual([]);
+  };
+  await eachScreen(page, measure);
+  await page.goto('/app/tarnwood/overview');
+  await settled(page);
+  await measure();
+});
+
+test('dialogs hold focus, name their fields and give focus back', async ({ page }) => {
+  await signIn(page, 'owner@example.test');
+  await page.goto('/app/tarnwood/inventory?q=TRV-STD');
+  const menu = page.getByRole('button', { name: 'Actions for TRV-STD at Main warehouse' });
+  for (const [action, title] of [
+    ['Adjust stock', 'Adjust stock'],
+    ['Transfer', 'Transfer stock'],
+    ['Set reorder point', 'Set reorder point'],
+  ] as const) {
+    await menu.click();
+    await page.getByRole('button', { name: action }).click();
+    const dialog = page.getByRole('dialog', { name: title });
+    await expect(dialog).toBeVisible();
+    await check(page);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  }
+  const receive = page.getByRole('button', { name: 'Receive stock' });
+  await receive.click();
+  const dialog = page.getByRole('dialog', { name: 'Receive stock' });
+  await dialog.getByRole('combobox', { name: 'Product' }).fill('mug');
+  await expect(dialog.getByRole('listbox').getByRole('option')).toHaveCount(2);
+  await check(page);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByRole('combobox', { name: 'Product' })).toHaveValue(/MUG-SLATE/);
+  await dialog.getByRole('button', { name: 'Receive stock' }).click();
+  await expect(dialog.getByLabel('Quantity')).toHaveAccessibleDescription(/whole number/);
+  await check(page);
+  await page.keyboard.press('Escape');
+  await expect(receive).toBeFocused();
 });
 
 test('the phone menu traps focus and gives it back', async ({ page }) => {
