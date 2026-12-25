@@ -62,6 +62,15 @@ export function dateTime(instant: string, timeZone: string): string {
   }).format(new Date(instant));
 }
 
+/** 16:42, or 16:42:05 with seconds. */
+export const clock = (instant: string | number, timeZone: string, seconds = false) =>
+  new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    ...(seconds ? { second: '2-digit' } : {}),
+    timeZone,
+  }).format(new Date(instant));
+
 export const plural = (n: number, one: string, many = `${one}s`) =>
   `${count(n)} ${n === 1 ? one : many}`;
 

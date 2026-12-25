@@ -21,7 +21,11 @@ export interface Filters {
 }
 
 /** Reads the address bar. Anything missing or invalid falls back to a safe default. */
-export function readFilters(params: URLSearchParams, stores: Store[]): Filters | null {
+export function readFilters(
+  params: URLSearchParams,
+  stores: Store[],
+  defaultDays = DEFAULT_DAYS,
+): Filters | null {
   const store = stores.find((item) => item.slug === params.get('store')) ?? stores[0];
   if (!store) return null;
   const from = params.get('from') ?? '';
@@ -30,7 +34,7 @@ export function readFilters(params: URLSearchParams, stores: Store[]): Filters |
   const valid = days >= 1 && days <= MAX_DAYS;
   return {
     store,
-    from: valid ? from : addDays(store.today, 1 - DEFAULT_DAYS),
+    from: valid ? from : addDays(store.today, 1 - defaultDays),
     to: valid ? to : store.today,
     queue: QUEUES.find((item) => item.value && item.value === params.get('queue'))?.value,
   };

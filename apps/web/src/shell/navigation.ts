@@ -3,6 +3,7 @@ import {
   ChartLine,
   FileText,
   LayoutDashboard,
+  RadioTower,
   ReceiptText,
   Tag,
   Truck,
@@ -28,7 +29,8 @@ export const NAVIGATION: NavItem[] = [
   { label: 'Inventory', path: 'inventory', icon: Warehouse, permission: 'inventory:read' },
   { label: 'Customers', path: 'customers', icon: UsersRound, permission: 'customers:read' },
   { label: 'Reports', path: 'reports', icon: FileText, permission: 'reports:read' },
+  { label: 'Pixels and events', path: 'marketing', icon: RadioTower, permission: 'pixels:read' },
 ];
 
 /** Shown as plain text, never as links. */
-export const PLANNED = ['Pixels and events', 'Integrations and activity'];
+export const PLANNED = ['Integrations and activity'];

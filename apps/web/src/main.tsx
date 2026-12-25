@@ -1,7 +1,7 @@
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { lazy, StrictMode, Suspense, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter, Navigate, useLocation } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { loadSession, queryClient, SESSION_KEY } from './api';
 import { Login } from './pages/login';
@@ -36,6 +36,9 @@ const ProductPage = lazy(() => import('./products/detail'));
 const NewProductPage = lazy(() => import('./products/new'));
 const InventoryPage = lazy(() => import('./inventory/list'));
 const MovementsPage = lazy(() => import('./inventory/movements'));
+const EventsPage = lazy(() => import('./marketing/events'));
+const FunnelPage = lazy(() => import('./marketing/funnel'));
+const SourcesPage = lazy(() => import('./marketing/sources'));
 const LocationsPage = lazy(() => import('./inventory/locations'));
 
 /** Sends people to their first workspace, or to sign in. */
@@ -51,6 +54,12 @@ function WorkspaceHome() {
   const { workspace } = useWorkspace();
   const first = NAVIGATION.find((item) => workspace.permissions.includes(item.permission));
   return <Navigate to={first?.path ?? 'overview'} replace />;
+}
+
+/** Keeps the chosen store. */
+function MarketingHome() {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: 'events', search }} replace />;
 }
 
 const page = (label: string, element: ReactNode) => (
@@ -91,6 +100,10 @@ const router = createBrowserRouter([
       { path: 'inventory', element: page('inventory', <InventoryPage />) },
       { path: 'inventory/movements', element: page('movements', <MovementsPage />) },
       { path: 'inventory/locations', element: page('locations', <LocationsPage />) },
+      { path: 'marketing', element: <MarketingHome /> },
+      { path: 'marketing/events', element: page('events', <EventsPage />) },
+      { path: 'marketing/funnel', element: page('the funnel', <FunnelPage />) },
+      { path: 'marketing/pixels', element: page('sources', <SourcesPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Store } from '@axis/contracts';
 import { change, dayRange, money, moneyAxis } from '../src/format';
+import { layout, PITCH, timeTicks } from '../src/marketing/stream-layout';
 import { readFilters } from '../src/overview/filters';
+import { pageOf } from '../src/shop/tracking';
 import { axisTicks, dateTicks } from '../src/ui/scale';
 
 describe('format', () => {
@@ -79,5 +81,46 @@ describe('filters in the address', () => {
         queue: undefined,
       });
     }
+  });
+});
+
+describe('the event stream', () => {
+  const at = (iso: string) => Date.parse(iso);
+  it('labels local round times, and midnights over several days', () => {
+    const hour = [at('2026-11-30T21:00:00Z'), at('2026-11-30T22:00:00Z')] as const;
+    expect(timeTicks(...hour, 'America/New_York', 4).map((tick) => tick.label)).toEqual([
+      '16:00',
+      '16:20',
+      '16:40',
+      '17:00',
+    ]);
+    const week = [at('2026-11-23T22:00:00Z'), at('2026-11-30T22:00:00Z')] as const;
+    const days = timeTicks(...week, 'America/New_York', 7);
+    expect(days.map((tick) => tick.label)[0]).toBe('24 Nov');
+    expect(days).toHaveLength(7);
+    // Midnight in New York is 05:00 UTC.
+    expect(new Date(days[0]?.at ?? 0).toISOString()).toBe('2026-11-24T05:00:00.000Z');
+  });
+
+  it('piles up events of one moment and keeps both arrivals of one event together', () => {
+    const row = (id: string, ms: number, server = false) =>
+      ({ id, at: new Date(ms).toISOString(), browser: true, server }) as never;
+    const spots = layout([row('c', 100), row('b', 5, true), row('a', 0)], (ms) => ms);
+    expect(spots.map(({ row: { id }, up, down }) => [id, up, down])).toEqual([
+      ['a', 0, null],
+      ['b', 1, 0],
+      ['c', 0, null],
+    ]);
+    expect(PITCH).toBeGreaterThan(5);
+  });
+});
+
+describe('the shop emitter', () => {
+  it('names the kind of page and never its address', () => {
+    expect(pageOf('/shop/home')).toBe('catalog');
+    expect(pageOf('/shop/home/products/mug')).toBe('product');
+    expect(pageOf('/shop/home/cart')).toBe('cart');
+    expect(pageOf('/shop/home/order/a-secret-token')).toBe('receipt');
+    expect(pageOf('/shop/home/anything/else')).toBe('other');
   });
 });
