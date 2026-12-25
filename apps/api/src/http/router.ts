@@ -3,9 +3,9 @@ import type { z } from 'zod';
 import { workspaceParams, type Permission } from '@axis/contracts';
 import type { WorkspaceScope } from '../db/scope';
 import type { ActiveSession, AuthService } from '../services/auth';
-import { forbidden, HttpError, unauthenticated } from './errors';
+import { forbidden, HttpError, notFound, unauthenticated } from './errors';
 
-type Method = 'get' | 'post';
+export type Method = 'get' | 'post' | 'patch';
 export type Access = 'public' | 'session' | Permission;
 
 interface Spec<Q extends z.ZodType, B extends z.ZodType, R extends z.ZodType> {
@@ -14,6 +14,14 @@ interface Spec<Q extends z.ZodType, B extends z.ZodType, R extends z.ZodType> {
   body?: B;
   /** Applied on the way out, so fields outside the contract never leave the server. */
   response?: R;
+}
+/** What a workspace route receives. */
+interface WorkspaceContext {
+  scope: WorkspaceScope;
+  /** The `:id` in the path. Empty for routes without one. */
+  id: string;
+  /** Sent with every write, so a repeated request does its work once. */
+  key: string;
 }
 export interface RouteInfo extends Spec<z.ZodType, z.ZodType, z.ZodType> {
   method: Method;
@@ -45,6 +53,16 @@ function parse<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
 function requireSession(req: Request): ActiveSession {
   if (!req.session) throw unauthenticated();
   return req.session;
+}
+
+function requireKey(req: Request): string {
+  const key = req.get('Idempotency-Key') ?? '';
+  if (/^[\w-]{16,64}$/.test(key)) return key;
+  throw new HttpError(
+    400,
+    'KEY_REQUIRED',
+    'Send an Idempotency-Key header of 16 to 64 letters, numbers or hyphens.',
+  );
 }
 
 /**
@@ -81,14 +99,18 @@ export class Api {
     method: Method,
     path: string,
     spec: Spec<Q, B, R>,
-    run: Handler<Q, B, R, { scope: WorkspaceScope }>,
+    run: Handler<Q, B, R, WorkspaceContext>,
   ): void {
     const authorize = async (req: Request) => {
       const session = requireSession(req);
-      const { workspaceSlug } = parse(workspaceParams, req.params);
-      const scope = await this.auth.scope(session, workspaceSlug);
+      const { workspaceSlug } = parse(workspaceParams, {
+        workspaceSlug: req.params.workspaceSlug,
+      });
+      const scope = await this.auth.scope(session, workspaceSlug, String(req.id));
       if (!scope.permissions.has(permission)) throw forbidden();
-      return { scope };
+      const id = path.includes(':id') ? String(req.params.id) : '';
+      if (id && !/^[0-9a-f]{24}$/.test(id)) throw notFound();
+      return { scope, id, key: method === 'get' ? '' : requireKey(req) };
     };
     const full = `/workspaces/:workspaceSlug${path}`;
     this.add({ method, path: full, access: permission }, spec, authorize, run);

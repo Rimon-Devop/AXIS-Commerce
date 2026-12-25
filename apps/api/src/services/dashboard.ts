@@ -24,16 +24,10 @@ import type {
 } from '@axis/contracts';
 import type { StoreDoc } from '../db/models';
 import type { WorkspaceScope } from '../db/scope';
-import { notFound } from '../http/errors';
+import { requireStore } from './shared';
 
 const HOUR = 3_600_000;
 const netSales = { $sum: { $subtract: ['$merchandiseMinor', '$discountMinor'] } };
-
-export async function requireStore(scope: WorkspaceScope, slug: string): Promise<StoreDoc> {
-  const store = await scope.store(slug);
-  if (!store) throw notFound('Store not found.');
-  return store;
-}
 
 /** Orders that count as sales, placed on the given days in the store's time zone. */
 function salesFilter(store: StoreDoc, period: { from: string; to: string }) {
@@ -161,9 +155,13 @@ export async function getChannels(scope: WorkspaceScope, query: PeriodQuery): Pr
   };
 }
 
-const belowReorderPoint: PipelineStage[] = [
+/** Archived products no longer need restocking. */
+const belowReorderPoint = (scope: WorkspaceScope): PipelineStage[] => [
   { $set: { available: { $subtract: ['$onHand', '$reserved'] } } },
   { $match: { $expr: { $lte: ['$available', '$reorderPoint'] } } },
+  ...scope.join('Variant', 'variantId', 'variant'),
+  ...scope.join('Product', 'variant.productId', 'product'),
+  { $match: { 'variant.status': 'active', 'product.status': 'active' } },
 ];
 
 export async function getLowStock(
@@ -183,24 +181,14 @@ export async function getLowStock(
       location: { name: string };
     }[];
   }>('InventoryBalance', { storeId: store._id }, [
-    ...belowReorderPoint,
+    ...belowReorderPoint(scope),
     {
       $facet: {
         count: [{ $count: 'total' }],
         items: [
           { $sort: { available: 1, _id: 1 } },
           { $limit: query.limit },
-          ...(scope.join('Variant', 'variantId', 'variant') as PipelineStage.FacetPipelineStage[]),
-          ...(scope.join(
-            'Product',
-            'variant.productId',
-            'product',
-          ) as PipelineStage.FacetPipelineStage[]),
-          ...(scope.join(
-            'Location',
-            'locationId',
-            'location',
-          ) as PipelineStage.FacetPipelineStage[]),
+          ...scope.join('Location', 'locationId', 'location'),
         ],
       },
     },
@@ -235,7 +223,7 @@ export async function getAttention(
 
   const [stock, [late], [unpaid], stores] = await Promise.all([
     scope.aggregate<Row & { _id: boolean }>('InventoryBalance', { storeId: store._id }, [
-      ...belowReorderPoint,
+      ...belowReorderPoint(scope),
       { $group: { _id: { $lte: ['$available', 0] }, ...first('$lowSince') } },
     ]),
     scope.aggregate<Row>(

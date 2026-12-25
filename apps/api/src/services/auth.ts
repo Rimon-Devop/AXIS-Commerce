@@ -121,7 +121,11 @@ export class AuthService {
   }
 
   /** Unknown workspaces and workspaces without a membership look the same. */
-  async scope(session: ActiveSession, workspaceSlug: string): Promise<WorkspaceScope> {
+  async scope(
+    session: ActiveSession,
+    workspaceSlug: string,
+    requestId: string,
+  ): Promise<WorkspaceScope> {
     const workspace = await WorkspaceModel.findOne({ slug: workspaceSlug }).lean<WorkspaceDoc>();
     const membership =
       workspace &&
@@ -132,6 +136,10 @@ export class AuthService {
       }).lean());
     if (!workspace || !membership) throw notFound('Workspace not found.');
     const role = membership.role as Role;
-    return new WorkspaceScope(workspace, role, new Set(ROLE_PERMISSIONS[role]));
+    return new WorkspaceScope(workspace, role, new Set(ROLE_PERMISSIONS[role]), {
+      id: session.userId,
+      name: session.displayName,
+      requestId,
+    });
   }
 }
