@@ -28,3 +28,9 @@
 26. **The shop is Tarnwood Home.** The plan prefers the Harvest & Hive brand if its use is approved. It was not, so the invented brand that already owns the stock is used.
 27. **The privacy choice stays on the device** with a version and a date. The server has no use for it before Phase 5.
 28. **Customer orders on one page.** The page lists the latest 50. The order search finds the rest.
+29. **The own chart stays.** This closes the review in decision 6. Sales needs the same line chart as the Overview, so both share one component and no library was added.
+30. **No change without complete earlier records.** A store that opened mid-period would otherwise seem to grow enormously.
+31. **Table and file come from one function**, so they cannot differ. The table is a preview of the file.
+32. **An export is a `POST`.** It leaves an entry in the history, so it needs the same protection as other writes and cannot be started by a link.
+33. **Too long is refused.** A file that ends early looks complete and gives wrong totals.
+34. **Weeks are counted from the first chosen day**, not from Monday, so both periods split the same way. A shorter last week is named under the chart.

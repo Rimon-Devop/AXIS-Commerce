@@ -10,6 +10,8 @@
 
 `scripts/expected_totals.py` reads the raw seed and calculates every total with its own code and Python's own time zone data. It also recalculates each order total and stock reservation. The API and the screen are both tested against its output in `tests/fixtures/expected-totals.json`.
 
+`sales.test.ts` compares gross, discounts, net, units, totals and every product with that output, for each store and both periods. It reads each exported file with its own small CSV reader, compares every cell with the table on screen, and compares every single order with a hash from Python.
+
 ## Isolation
 
 `access.test.ts` reads the route list from the running app. A new workspace route fails the suite until it is added there, and then gets checked without a session, from another workspace, with another workspace's store and for five roles.

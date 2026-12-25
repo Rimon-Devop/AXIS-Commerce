@@ -26,7 +26,7 @@ A workspace or store you cannot access answers 404, the same as one that does no
 
 ## Data
 
-Figures are calculated by MongoDB aggregation at request time from orders and balances. Nothing is precomputed. A replica set is required even locally because transactions need one.
+Figures are calculated by MongoDB aggregation at request time from orders and balances. `services/sales.ts` holds the one definition of a sale, and Overview, Sales, reports and files all use it. Nothing is precomputed. A replica set is required even locally because transactions need one.
 
 ## A change
 

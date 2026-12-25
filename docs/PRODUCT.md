@@ -4,14 +4,14 @@ AXIS gives a small retail team one place to see what sold, what is waiting and w
 
 ## People and access
 
-| Role               | Overview | Orders            | Products | Stock and locations | Customers      |
-| ------------------ | -------- | ----------------- | -------- | ------------------- | -------------- |
-| Workspace owner    | See      | See, change, note | Change   | Change              | See, tag, note |
-| Operations manager | See      | See, change, note | See      | See                 | See, tag, note |
-| Inventory manager  | See      | See               | Change   | Change              | No             |
-| Marketing analyst  | See      | No                | See      | No                  | No             |
-| Support agent      | No       | See, note         | See      | No                  | See, tag, note |
-| Viewer             | See      | See               | See      | See                 | See, no email  |
+| Role               | Overview | Orders            | Products | Stock and locations | Customers      | Sales and reports             |
+| ------------------ | -------- | ----------------- | -------- | ------------------- | -------------- | ----------------------------- |
+| Workspace owner    | See      | See, change, note | Change   | Change              | See, tag, note | See, export                   |
+| Operations manager | See      | See, change, note | See      | See                 | See, tag, note | See, export                   |
+| Inventory manager  | See      | See               | Change   | Change              | No             | See                           |
+| Marketing analyst  | See      | No                | See      | No                  | No             | See, export, no single orders |
+| Support agent      | No       | See, note         | See      | No                  | See, tag, note | No                            |
+| Viewer             | See      | See               | See      | See                 | See, no email  | See                           |
 
 The API enforces this table. The web app only follows it, and opens the first screen a role can use.
 
@@ -32,6 +32,16 @@ An order has three separate states: the order itself, its payment and its fulfil
 If more was paid than the lowered total, the order says so. Refunds are not part of this version.
 
 The fulfillment queue lists paid orders with items left, oldest first, with what is reserved for them and where. It can be narrowed to one location.
+
+## Sales and reports
+
+Sales shows how gross sales become net sales, the trend by day or week, products and channels. Choosing a channel narrows the whole page. Counts open exactly the orders behind them, for roles that see orders.
+
+Reports show the same figures as tables, one row per day, channel, product variant, order or store. Orders are listed only if they count as a sale, and without customer names. The stores report puts stores side by side, each in its own currency and time zone, and never adds them up.
+
+**Export CSV** gives every row of the report on screen with the same filters and columns, plus the currency on every row. Text that a spreadsheet would run as a formula starts with an apostrophe. A report over 10,000 rows is refused, never cut short. Files are not stored. Who exported what is recorded and listed under the report.
+
+There is no advertising spend, visitor or profit figure, because AXIS holds no such data.
 
 ## Customers
 
@@ -63,17 +73,20 @@ The shop asks once whether visits and advertising may be measured. Both are off 
 
 | Metric                | Meaning                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------ |
+| Gross sales           | Merchandise at the price it was sold at, before discounts, without shipping or tax               |
 | Net merchandise sales | Merchandise after discounts, without shipping or tax                                             |
 | Orders                | Confirmed and completed orders placed in the dates. Drafts and cancelled orders are left out     |
 | Average order         | Net merchandise sales divided by orders. No value when there are no orders                       |
+| Units                 | Pieces in those orders, without pieces cancelled before sending                                  |
+| Share                 | Part of net sales. No value when there are none                                                  |
 | To fulfill            | Confirmed or completed orders with items still to send, now, whatever dates are selected         |
 | Late                  | To fulfill, and placed more than 48 hours ago                                                    |
 | Low stock             | Available (on hand minus reserved) at or below the reorder point. Archived products are left out |
 | Out of date           | An imported store with no sync for over 24 hours                                                 |
 
-Unpaid orders count towards sales. Returns are not modelled yet, so "net" does not subtract them.
+Unpaid orders count towards sales, and Sales shows how much of the total is unpaid. A changed or cancelled order changes the day it was placed on. Returns are not modelled yet, so "net" does not subtract them.
 
-Days follow the store's own time zone. The comparison is the period of equal length immediately before.
+Days follow the store's own time zone. The comparison is the period of equal length immediately before. A change is shown only if the store has records for that whole period and sold something in it. Otherwise the screen says why there is none.
 
 ## Demo
 

@@ -42,6 +42,14 @@ The drawer also opens beside the icons, for switching workspace. Tables drop the
 - A dialog says what will happen, keeps typed values after an error and puts the message at the field. On phones it rises from the bottom.
 - Red buttons are only for cancelling an order.
 
+## Figures and charts
+
+- Sales opens with a sum, gross minus discounts equals net, written as one. On phones it stacks like a receipt.
+- An underlined count opens what was counted.
+- One trend chart serves Overview and Sales. An average without orders is a gap, not a zero. The earlier period is drawn only when its records are complete.
+- Channel bars share one colour and one scale. A chosen channel keeps its colour and the others turn grey.
+- Report tables keep their first column in view and scroll inside their panel. On phones each row becomes a card.
+
 ## Demo shop
 
 The shop is a different brand, so a visitor always knows which side of the counter they are on. It shares form behaviour and dialogs with AXIS and nothing visible. Its files are in `apps/web/src/shop`, its values in the `.shop` rules.
