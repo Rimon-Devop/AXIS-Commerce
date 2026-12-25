@@ -1,62 +1,238 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { ROLE_PERMISSIONS, type Permission, type Role } from '@axis/contracts';
-import { Membership } from '../src/db/models';
-import { makeApp, signIn, useSeededDatabase } from './harness';
+import {
+  InventoryBalance,
+  Location,
+  Membership,
+  Order,
+  Product,
+  StoreModel,
+  Variant,
+} from '../src/db/models';
+import { makeApp, ORIGIN, signIn, useSeededDatabase } from './harness';
 
 useSeededDatabase();
 const { app, routes } = makeApp();
 
-const QUERIES: Record<string, string> = {
-  '': '',
-  '/dashboard/summary': 'from=2026-11-01&to=2026-11-30&store=',
-  '/dashboard/series': 'from=2026-11-01&to=2026-11-30&store=',
-  '/dashboard/channels': 'from=2026-11-01&to=2026-11-30&store=',
-  '/dashboard/attention': 'store=',
-  '/dashboard/low-stock': 'store=',
-  '/orders': 'store=',
+const PERIOD = 'from=2026-11-01&to=2026-11-30';
+type Resource = 'order' | 'product' | 'variant' | 'balance' | 'location';
+/** Every workspace route: which query it needs and what its `:id` refers to. */
+const ROUTES: Record<string, { store?: string; id?: Resource }> = {
+  'get ': {},
+  'get /dashboard/summary': { store: PERIOD },
+  'get /dashboard/series': { store: PERIOD },
+  'get /dashboard/channels': { store: PERIOD },
+  'get /dashboard/attention': { store: '' },
+  'get /dashboard/low-stock': { store: '' },
+  'get /orders': { store: '' },
+  'get /orders/queues': { store: '' },
+  'get /orders/:id': { id: 'order' },
+  'get /customer-options': { store: '' },
+  'post /orders/quote': {},
+  'post /orders': {},
+  'patch /orders/:id': { id: 'order' },
+  'post /orders/:id/confirm': { id: 'order' },
+  'post /orders/:id/payment': { id: 'order' },
+  'post /orders/:id/fulfill': { id: 'order' },
+  'post /orders/:id/cancel': { id: 'order' },
+  'post /orders/:id/notes': { id: 'order' },
+  'get /products': { store: '' },
+  'get /products/:id': { id: 'product' },
+  'get /variants': { store: '' },
+  'post /products': {},
+  'patch /products/:id': { id: 'product' },
+  'post /products/:id/status': { id: 'product' },
+  'post /products/:id/variants': { id: 'product' },
+  'patch /variants/:id': { id: 'variant' },
+  'get /inventory': { store: '' },
+  'get /inventory/movements': { store: '' },
+  'get /inventory/reconciliation': { store: '' },
+  'post /inventory/receive': {},
+  'post /inventory/adjust': {},
+  'post /inventory/transfer': {},
+  'patch /inventory/:id': { id: 'balance' },
+  'get /locations': {},
+  'post /locations': {},
+  'patch /locations/:id': { id: 'location' },
 };
 const PREFIX = '/workspaces/:workspaceSlug';
 const workspaceRoutes = routes
   .filter((route) => route.path.startsWith(PREFIX))
-  .map((route) => ({ ...route, suffix: route.path.slice(PREFIX.length) }));
-const url = (workspace: string, suffix: string, store: string) => {
-  const query = QUERIES[suffix];
-  return `/workspaces/${workspace}${suffix}${query ? `?${query}${store}` : ''}`;
+  .map((route) => {
+    const suffix = route.path.slice(PREFIX.length);
+    return { ...route, suffix, needs: ROUTES[`${route.method} ${suffix}`] ?? {} };
+  });
+
+const ids: Record<'tarnwood' | 'northgate', Partial<Record<Resource, string>>> = {
+  tarnwood: {},
+  northgate: {},
 };
+beforeAll(async () => {
+  for (const [workspace, slug] of [
+    ['tarnwood', 'tarnwood-home'],
+    ['northgate', 'northgate-supply'],
+  ] as const) {
+    const store = await StoreModel.findOne({ slug });
+    if (!store) throw new Error('Seed is missing');
+    const storeId = store._id;
+    const own = { workspaceId: store.workspaceId };
+    const [order, product, variant, balance, location] = await Promise.all([
+      Order.findOne({ storeId }),
+      Product.findOne({ storeId }),
+      Variant.findOne({ storeId }),
+      InventoryBalance.findOne({ storeId }),
+      Location.findOne(own),
+    ]);
+    ids[workspace] = Object.fromEntries(
+      Object.entries({ order, product, variant, balance, location }).map(([name, row]) => [
+        name,
+        String((row as { _id: unknown } | null)?._id),
+      ]),
+    );
+  }
+});
+
+type User = Awaited<ReturnType<typeof signIn>>;
+type RouteCase = (typeof workspaceRoutes)[number];
+function call(
+  user: User,
+  route: RouteCase,
+  workspace: string,
+  { store = 'tarnwood-home', from = 'tarnwood' as keyof typeof ids, body = {} as object } = {},
+) {
+  const id = route.needs.id ? ids[from][route.needs.id] : '';
+  const path = route.suffix.replace(':id', String(id));
+  const query =
+    route.needs.store === undefined ? '' : `?store=${store}&${route.needs.store}`.replace(/&$/, '');
+  const url = `/workspaces/${workspace}${path}${query}`;
+  return route.method === 'get' ? user.get(url) : user[route.method](url).send(body);
+}
 const email = (role: Role) => `${role}@example.test`;
 const ROLES_WITH_LOGIN = ['owner', 'operations', 'inventory', 'marketing', 'support'] as const;
 
 it('covers every workspace route, so a new one must be added here', () => {
-  expect(workspaceRoutes.map((route) => route.suffix).sort()).toEqual(Object.keys(QUERIES).sort());
+  expect(workspaceRoutes.map((r) => `${r.method} ${r.suffix}`).sort()).toEqual(
+    Object.keys(ROUTES).sort(),
+  );
 });
 
-describe.each(workspaceRoutes)('$method $path', ({ suffix, access }) => {
+describe.each(workspaceRoutes)('$method $path', (route) => {
   it('needs a session', async () => {
-    await request(app)
-      .get(`/api/v1${url('tarnwood', suffix, 'tarnwood-home')}`)
-      .expect(401);
+    const path = `/api/v1/workspaces/tarnwood${route.suffix}`;
+    await request(app)[route.method](path).set('Origin', ORIGIN).type('json').send().expect(401);
   });
 
   it('hides other workspaces in both directions', async () => {
     const tarnwood = await signIn(app, 'owner@example.test');
     const northgate = await signIn(app, 'owner@northgate.example.test');
-    const across = await tarnwood.get(url('northgate', suffix, 'northgate-supply')).expect(404);
-    await northgate.get(url('tarnwood', suffix, 'tarnwood-home')).expect(404);
-    const unknown = await tarnwood.get(url('does-not-exist', suffix, 'x')).expect(404);
+    const across = await call(tarnwood, route, 'northgate', {
+      store: 'northgate-supply',
+      from: 'northgate',
+    }).expect(404);
+    await call(northgate, route, 'tarnwood').expect(404);
+    const unknown = await call(tarnwood, route, 'does-not-exist').expect(404);
     expect(across.body.error.message).toBe(unknown.body.error.message);
   });
 
-  it.runIf(QUERIES[suffix])('refuses a store that belongs to another workspace', async () => {
-    const tarnwood = await signIn(app, 'owner@example.test');
-    await tarnwood.get(url('tarnwood', suffix, 'northgate-supply')).expect(404);
-  });
+  it.runIf(route.needs.store !== undefined)(
+    'refuses a store that belongs to another workspace',
+    async () => {
+      const tarnwood = await signIn(app, 'owner@example.test');
+      await call(tarnwood, route, 'tarnwood', { store: 'northgate-supply' }).expect(404);
+    },
+  );
+
+  it.runIf(route.needs.id && route.method === 'get')(
+    'refuses a record that belongs to another workspace',
+    async () => {
+      const tarnwood = await signIn(app, 'owner@example.test');
+      await call(tarnwood, route, 'tarnwood', { from: 'northgate' }).expect(404);
+    },
+  );
 
   it.each(ROLES_WITH_LOGIN)('applies the permission table to %s', async (role) => {
     const user = await signIn(app, email(role));
-    const allowed = ROLE_PERMISSIONS[role].includes(access as Permission);
-    await user.get(url('tarnwood', suffix, 'tarnwood-home')).expect(allowed ? 200 : 403);
+    const allowed = ROLE_PERMISSIONS[role].includes(route.access as Permission);
+    // Writes are sent empty: 400 shows that the role passed and nothing changed.
+    const passed = route.method === 'get' ? 200 : 400;
+    await call(user, route, 'tarnwood').expect(allowed ? passed : 403);
   });
+
+  it.runIf(route.method !== 'get')('refuses the read-only demo', async () => {
+    const response = await request(app)
+      .post('/api/v1/demo/sessions')
+      .set('Origin', ORIGIN)
+      .send({});
+    const cookie = (response.headers['set-cookie']?.[0] ?? '').split(';')[0] as string;
+    const path = route.suffix.replace(':id', '0'.repeat(24));
+    const agent = request(app);
+    await agent[route.method as 'post'](`/api/v1/workspaces/tarnwood${path}`)
+      .set({ Cookie: cookie, Origin: ORIGIN, 'X-CSRF-Token': response.body.csrfToken })
+      .send({})
+      .expect(403);
+  });
+});
+
+it('refuses writes to records of another workspace, with valid input', async () => {
+  const user = await signIn(app, 'owner@example.test');
+  const other = ids.northgate;
+  const items = [{ variantId: other.variant, quantity: 1 }];
+  const order = `/workspaces/tarnwood/orders/${other.order}`;
+  const product = `/workspaces/tarnwood/products/${other.product}`;
+  const stock = '/workspaces/tarnwood/inventory';
+  const details = { version: 0, title: 'Taken', category: 'Taken' };
+  const price = { version: 0, label: null, priceMinor: 1, status: 'active' };
+  const move = { balanceId: other.balance, version: 0, reason: 'Test' };
+  const customers = await user.get('/workspaces/tarnwood/customer-options?store=tarnwood-home');
+  const customerId = customers.body.items[0].id;
+
+  await user.post(`${order}/confirm`).send({ version: 0 }).expect(404);
+  await user.post(`${order}/payment`).send({ version: 0 }).expect(404);
+  await user.post(`${order}/cancel`).send({ version: 0, reason: 'Test' }).expect(404);
+  await user.post(`${order}/notes`).send({ body: 'Test' }).expect(404);
+  await user.post(`${order}/fulfill`).send({ version: 0, items }).expect(404);
+  await user.patch(order).send({ version: 0, items, customerId }).expect(404);
+  await user.patch(product).send(details).expect(404);
+  await user.post(`${product}/status`).send({ version: 0, status: 'archived' }).expect(404);
+  await user.post(`${product}/variants`).send({ sku: 'X-1', priceMinor: 100 }).expect(404);
+  await user.patch(`/workspaces/tarnwood/variants/${other.variant}`).send(price).expect(404);
+  await user.patch(`${stock}/${other.balance}`).send({ version: 0, reorderPoint: 1 }).expect(404);
+  await user
+    .post(`${stock}/adjust`)
+    .send({ ...move, change: 1 })
+    .expect(404);
+  await user
+    .post(`${stock}/transfer`)
+    .send({ ...move, quantity: 1, toLocationId: ids.tarnwood.location })
+    .expect(404);
+  await user
+    .patch(`/workspaces/tarnwood/locations/${other.location}`)
+    .send({ version: 0, name: 'Taken', active: true })
+    .expect(404);
+  // Foreign records nested in the input of our own records.
+  const mine = {
+    store: 'tarnwood-home',
+    items: [{ variantId: ids.tarnwood.variant, quantity: 1 }],
+  };
+  await user
+    .post('/workspaces/tarnwood/orders/quote')
+    .send({ ...mine, items })
+    .expect(404);
+  await user
+    .post('/workspaces/tarnwood/orders')
+    .send({ ...mine, customerId: other.order, confirm: false })
+    .expect(404);
+  await user
+    .post(`${stock}/receive`)
+    .send({
+      store: 'tarnwood-home',
+      variantId: ids.tarnwood.variant,
+      locationId: other.location,
+      quantity: 1,
+      reason: 'Test',
+    })
+    .expect(404);
 });
 
 it('loses access as soon as a membership is suspended', async () => {

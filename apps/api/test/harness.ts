@@ -22,7 +22,7 @@ export const makeApp = (env: NodeJS.ProcessEnv = {}, options: AppOptions = {}) =
       DEMO_MODE: 'true',
       ...env,
     }),
-    { signInLimit: 10_000, ...options },
+    { signInLimit: 10_000, requestLimit: 100_000, ...options },
   );
 
 /** Each test file gets its own seeded database on the shared replica set. */
@@ -46,14 +46,25 @@ export async function signIn(app: App, email: string) {
     .expect(200);
   const cookie = (response.headers['set-cookie']?.[0] ?? '').split(';')[0] as string;
   const session = response.body as Session;
+  const write =
+    (method: 'post' | 'patch') =>
+    (path: string, headers: Record<string, string> = {}) => {
+      const agent = request(app);
+      return agent[method](`/api/v1${path}`)
+        .set({
+          Cookie: cookie,
+          Origin: ORIGIN,
+          'X-CSRF-Token': session.csrfToken,
+          'Idempotency-Key': randomUUID(),
+          ...headers,
+        })
+        .type('json');
+    };
   return {
     cookie,
     session,
     get: (path: string) => request(app).get(`/api/v1${path}`).set('Cookie', cookie),
-    post: (path: string, headers: Record<string, string> = {}) =>
-      request(app)
-        .post(`/api/v1${path}`)
-        .set({ Cookie: cookie, Origin: ORIGIN, 'X-CSRF-Token': session.csrfToken, ...headers })
-        .type('json'),
+    post: write('post'),
+    patch: write('patch'),
   };
 }
