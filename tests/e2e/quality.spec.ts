@@ -77,6 +77,10 @@ const SCREENS = [
   ['integrations/imports', 'What a file needs'],
   ['activity', 'Jobs'],
   ['automations', 'Rules'],
+  ['settings', 'Stores'],
+  ['settings/team', 'Members'],
+  ['settings/audit-log', 'Changes'],
+  ['settings/preferences', 'Password'],
 ] as const;
 
 /** Visits every AXIS screen, with one order, one customer and one product opened. */

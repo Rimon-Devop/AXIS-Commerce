@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   RadioTower,
   ReceiptText,
+  Settings,
   Tag,
   Truck,
   UsersRound,
@@ -36,7 +37,8 @@ export const NAVIGATION: NavItem[] = [
   { label: 'Integrations', path: 'integrations', icon: Cable, permission: 'integrations:read' },
   { label: 'Activity', path: 'activity', icon: Activity, permission: 'activity:read' },
   { label: 'Automations', path: 'automations', icon: Workflow, permission: 'activity:read' },
+  { label: 'Settings', path: 'settings', icon: Settings, permission: 'workspace:read' },
 ];
 
 /** Shown as plain text, never as links. */
-export const PLANNED = ['Settings, team and audit log'];
+export const PLANNED = ['Returns and refunds', 'Suppliers and purchasing'];

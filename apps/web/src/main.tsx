@@ -46,6 +46,11 @@ const ImportPage = lazy(() => import('./integrations/import'));
 const ActivityPage = lazy(() => import('./activity/list'));
 const JobPage = lazy(() => import('./activity/job'));
 const AutomationsPage = lazy(() => import('./automations/page'));
+const SettingsPage = lazy(() => import('./settings/general'));
+const TeamPage = lazy(() => import('./settings/team'));
+const AuditPage = lazy(() => import('./settings/audit'));
+const AccountPage = lazy(() => import('./settings/account'));
+const InvitePage = lazy(() => import('./pages/invite'));
 const LocationsPage = lazy(() => import('./inventory/locations'));
 
 /** Sends people to their first workspace, or to sign in. */
@@ -86,6 +91,7 @@ const router = createBrowserRouter([
   { path: '/app', element: <Home /> },
   { path: '/login', element: <Login /> },
   { path: '/demo', element: <Login /> },
+  { path: '/accept-invite', element: page('the invitation', <InvitePage />) },
   {
     path: '/app/:workspaceSlug',
     element: <Shell />,
@@ -118,6 +124,11 @@ const router = createBrowserRouter([
       { path: 'activity', element: page('activity', <ActivityPage />) },
       { path: 'activity/:id', element: page('the job', <JobPage />) },
       { path: 'automations', element: page('automations', <AutomationsPage />) },
+      { path: 'settings', element: page('settings', <SettingsPage />) },
+      { path: 'settings/stores', element: <Navigate to="../settings" replace /> },
+      { path: 'settings/team', element: page('the team', <TeamPage />) },
+      { path: 'settings/audit-log', element: page('the audit log', <AuditPage />) },
+      { path: 'settings/preferences', element: page('your account', <AccountPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

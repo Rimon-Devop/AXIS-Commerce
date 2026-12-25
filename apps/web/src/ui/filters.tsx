@@ -28,7 +28,9 @@ export function useParamsState() {
 }
 
 export const pickStore = (workspace: Workspace, slug: string | null | undefined) =>
-  workspace.stores.find((store) => store.slug === slug) ?? workspace.stores[0];
+  workspace.stores.find((store) => store.slug === slug) ??
+  workspace.stores.find((store) => store.slug === workspace.defaultStore) ??
+  workspace.stores[0];
 
 interface SelectProps {
   label: string;
