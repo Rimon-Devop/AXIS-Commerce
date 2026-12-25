@@ -238,26 +238,24 @@ function Dashboard({
                   View sales
                 </Link>
               )}
-              {series.data && (
-                <div className="max-sm:order-last max-sm:w-full">
-                  <TrendLegend
-                    now={dayRange(
-                      series.data.current[0]?.day ?? from,
-                      series.data.current.at(-1)?.day ?? to,
-                      false,
-                    )}
-                    before={
-                      series.data.comparison.coverage === 'complete'
-                        ? dayRange(
-                            series.data.previous[0]?.day ?? from,
-                            series.data.previous.at(-1)?.day ?? to,
-                            false,
-                          )
-                        : null
-                    }
-                  />
-                </div>
-              )}
+              <div className="max-sm:order-last max-sm:w-full">
+                <TrendLegend
+                  now={dayRange(
+                    series.data?.current[0]?.day ?? from,
+                    series.data?.current.at(-1)?.day ?? to,
+                    false,
+                  )}
+                  before={
+                    series.data?.comparison.coverage === 'complete'
+                      ? dayRange(
+                          series.data.previous[0]?.day ?? from,
+                          series.data.previous.at(-1)?.day ?? to,
+                          false,
+                        )
+                      : null
+                  }
+                />
+              </div>
               <button
                 type="button"
                 className="control control-small"
@@ -275,7 +273,7 @@ function Dashboard({
             what="the sales trend"
             skeleton={
               <Loading label="Loading sales trend">
-                <Skeleton className="mx-5 mb-5 h-[290px]" />
+                <Skeleton className="mx-5 mb-5 h-[242px] sm:h-[304px]" />
               </Loading>
             }
           >

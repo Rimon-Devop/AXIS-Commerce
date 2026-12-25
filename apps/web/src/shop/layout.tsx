@@ -59,7 +59,7 @@ export default function ShopLayout() {
           </Wide>
         </header>
       )}
-      <main id="main" tabIndex={-1} className="flex-1 outline-none">
+      <main id="main" tabIndex={-1} className="min-h-[calc(100dvh-7rem)] flex-1 outline-none">
         {missing ? (
           <Wide className="py-24">
             <title>Shop not found</title>
@@ -78,8 +78,8 @@ export default function ShopLayout() {
         <footer className="mt-20 bg-[#dfe7e7] py-10">
           <Wide className="flex flex-wrap items-start justify-between gap-x-10 gap-y-5">
             <p className="max-w-[52ch] text-muted">
-              {name} is an invented brand. Its shop shows how an online order reaches the people who
-              pack it.
+              {name ?? 'This'} is an invented brand. Its shop shows how an online order reaches the
+              people who pack it.
             </p>
             <div className="flex flex-wrap gap-x-7">
               <button

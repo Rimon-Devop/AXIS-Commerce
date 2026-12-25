@@ -180,7 +180,7 @@ function Sales({ store, from, to }: { store: Store; from: string; to: string }) 
           what="the trend"
           skeleton={
             <Loading label="Loading trend">
-              <Skeleton className="mx-5 mb-5 h-[340px]" />
+              <Skeleton className="mx-5 mb-5 h-[242px] sm:h-[332px]" />
             </Loading>
           }
         >
