@@ -11,7 +11,13 @@ export async function startReplicaSet(options: { port?: number; dbPath?: string 
   if (options.dbPath) mkdirSync(options.dbPath, { recursive: true });
   return MongoMemoryReplSet.create({
     binary: { version: MONGO_VERSION },
-    replSet: { name: 'rs0', count: 1, storageEngine: 'wiredTiger' },
+    replSet: {
+      name: 'rs0',
+      count: 1,
+      storageEngine: 'wiredTiger',
+      // Its own process group, so Ctrl+C reaches us first and it stops cleanly.
+      spawn: { detached: true },
+    },
     instanceOpts: [
       {
         ...(options.port ? { port: options.port } : {}),

@@ -5,7 +5,7 @@
     "apps/api",
     "packages",
     "scripts",
-    "tests",
+    "tests/e2e/settings.ts",
     "vitest.config.ts",
     "playwright.config.ts"
   ],
