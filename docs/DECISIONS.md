@@ -7,8 +7,17 @@
 5. **Fixed demo clock.** "Today" is 30 November 2026, 22:00 UTC, so figures and tests are stable.
 6. **Own SVG chart.** Issue pins share the date axis with sales, and the chart needs no inline styles from a library. To be reviewed in Phase 4 when more charts arrive.
 7. **Native controls.** `<dialog>`, `<select>` and date inputs cover Phase 1 without a component library.
-8. **Libraries arrive with their need.** Form and table libraries wait for Phase 2, the worker for Phase 6.
+8. **Libraries arrive with their need.** The worker waits for Phase 6.
 9. **Design system inside the web app.** It becomes a package when a second app uses it.
 10. **Chart teal differs from action teal.** `#00897B` separates better from the other chart colours. `#257D77` keeps white button text readable.
 11. **One location per order line** in the first version, so a line is reserved completely or not at all.
 12. **Imports must reconcile.** WooCommerce does not resend a failed webhook and disables one after five failures in a row, so Phase 6 also compares orders on a schedule.
+13. **Stock changes in transactions.** The balance is changed only if it still allows it, together with its movement, the order and the history. If one part fails, none is saved.
+14. **A key on every write.** The browser sends an `Idempotency-Key`. Repeating a request returns the first result, and using a key for something else is refused.
+15. **A version on every edit.** If someone else changed the record, the edit is refused and the screen shows the current values.
+16. **Payment before sending.** The approved plan leaves the order of these steps open. Cash on delivery would need this to change.
+17. **Transfer and adjust sit on the stock row**, not at the top of the page, because both act on one product at one location.
+18. **No "Incoming" column, export or column chooser.** Nothing in this version records incoming stock. Export belongs to reports in Phase 4.
+19. **Order and movement lists grow with "Show older".** New orders arrive while someone reads, and numbered pages would repeat or skip rows. Products and stock use numbered pages.
+20. **No form or table library.** Native form fields, server-side errors and server-side paging covered what Phase 2 needed.
+21. **Actions happen in dialogs** that name the effect before it happens. Creating an order or a product has its own page.

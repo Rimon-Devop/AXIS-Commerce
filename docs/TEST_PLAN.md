@@ -14,6 +14,12 @@
 
 `access.test.ts` reads the route list from the running app. A new workspace route fails the suite until it is added there, and then gets checked without a session, from another workspace, with another workspace's store and for five roles.
 
+## Stock and orders
+
+`orders.test.ts` and `stock.test.ts` run commands at the same moment on the replica set: twelve orders for the last unit, eight copies of one request, and opposite actions on one order. After each, balances must match movements and reservations. The Python script replays every seeded movement too.
+
+In the browser, tests that read figures run first on untouched data. Tests that change data run after them, each on its own products.
+
 ## Still to come
 
-Concurrent stock changes and order state changes (Phase 2), idempotent checkout (Phase 3), consent (Phase 5), signed webhooks and retries (Phase 6), a second browser and performance (Phase 7).
+Idempotent checkout (Phase 3), consent (Phase 5), signed webhooks and retries (Phase 6), a second browser and performance (Phase 7).

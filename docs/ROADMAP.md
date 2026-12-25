@@ -3,8 +3,8 @@
 | Phase | Scope                                              | State            |
 | ----- | -------------------------------------------------- | ---------------- |
 | 0     | Architecture and visual direction                  | Approved         |
-| 1     | Foundation, sign-in, tenant isolation, Overview    | Ready for review |
-| 2     | Orders, catalogue and inventory                    | Not started      |
+| 1     | Foundation, sign-in, tenant isolation, Overview    | Approved         |
+| 2     | Orders, catalogue and inventory                    | Ready for review |
 | 3     | Demo storefront, simulated checkout, customers     | Not started      |
 | 4     | Sales analytics and reports                        | Not started      |
 | 5     | Pixels, tracking events and consent                | Not started      |

@@ -26,4 +26,14 @@ A workspace or store you cannot access answers 404, the same as one that does no
 
 ## Data
 
-Figures are calculated by MongoDB aggregation at request time from orders and balances. Nothing is precomputed. A replica set is required even locally because Phase 2 reserves stock in transactions.
+Figures are calculated by MongoDB aggregation at request time from orders and balances. Nothing is precomputed. A replica set is required even locally because transactions need one.
+
+## A change
+
+1. The route requires an `Idempotency-Key` and a permission.
+2. `db/command.ts` opens a transaction, stores the key with a fingerprint of the request, and runs the service inside it. A repeated key returns the stored result.
+3. The service checks the version the user saw, who owns the record and whether the step is allowed. The rules are pure functions in `commerce-domain`.
+4. `services/stock.ts` is the only code that changes balances. It updates a balance only while the condition holds and writes the matching movement.
+5. The record, its history entry, the balance and the movement are saved together or not at all.
+
+Two people reaching for the last unit both start a transaction. MongoDB lets one finish, and the other retries, sees no stock and is refused.

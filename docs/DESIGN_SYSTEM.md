@@ -27,10 +27,20 @@ Manrope for titles and headline figures, Inter for everything else, both self-ho
 | Width       | Navigation    | Content                    |
 | ----------- | ------------- | -------------------------- |
 | 1180 and up | 240 px column | Two columns, roughly 65:35 |
-| 700 to 1179 | Drawer        | One column, order table    |
-| Below 700   | Drawer        | One column, order cards    |
+| 700 to 1179 | 68 px icons   | One column, tables         |
+| Below 700   | Drawer        | One column, cards          |
 
-The approved concept showed a 68 pixel icon rail between 700 and 1180. With one live screen it would hold a single icon, so it waits until there are more.
+The drawer also opens beside the icons, for switching workspace. Tables drop their least important columns as space shrinks: channel, location, stock line and author.
+
+## Lists, forms and stock
+
+- Queues above the orders show their number first, because the number decides where to start.
+- The stock line repeats the axis: available stock, then reserved stock, and a tick at the reorder point. All rows of a page share one scale.
+- History runs down a vertical axis with one tick per event.
+- Products have no photos. A tinted symbol stands for the category, and unknown categories get a neutral one.
+- A list shows its search field and filters above the rows. On phones the filters open in a sheet.
+- A dialog says what will happen, keeps typed values after an error and puts the message at the field. On phones it rises from the bottom.
+- Red buttons are only for cancelling an order.
 
 ## Behaviour
 
@@ -38,4 +48,4 @@ The approved concept showed a 68 pixel icon rail between 700 and 1180. With one 
 - Filters live in the address, so views can be shared, reloaded and undone with Back.
 - Each panel loads, fails and retries on its own.
 - The chart reads out day by day with the arrow keys, and has a table view.
-- Controls are at least 44 pixels high on phones. The small information buttons beside figures are 24.
+- Controls are at least 44 pixels high on phones. The small information buttons beside figures and links inside text are at least 24.

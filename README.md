@@ -2,9 +2,9 @@
 
 A multi-channel commerce back office: orders, stock and sales in one workspace. Built with MongoDB, Express, React, Node.js and TypeScript.
 
-![Overview at 1440 pixels](docs/evidence/overview-1440.png)
+![Overview at 1440 pixels](docs/evidence/overview-phase-2-1440.png)
 
-**Status: Phase 1 of 7.** Sign-in, tenant isolation and the Overview work against a real database. Orders, products, inventory, customers, reports, pixels and integrations are planned and appear in the app only as labelled plain text. All data is invented. No payment, store, ad account or email provider is connected.
+**Status: Phase 2 of 7.** Sign-in, the Overview, orders, products and inventory work against a real database. Customers, reports, pixels and integrations are planned and appear in the app only as labelled plain text. All data is invented. No payment, store, ad account or email provider is connected.
 
 ## Run it
 
@@ -46,7 +46,7 @@ pnpm seed
 pnpm dev
 ```
 
-Open http://localhost:5173 and choose **Open the demo**.
+Open http://localhost:5173 and choose **Open the demo**. It is read-only. To place orders or change stock, sign in as `owner@example.test` with the password that `pnpm seed` printed.
 
 To run the production build instead, set `APP_ORIGIN=http://localhost:4000`, then run `pnpm build` and `pnpm start`.
 
@@ -77,7 +77,7 @@ docs                      Design, architecture and evidence
 
 ## Documentation
 
-[Product](docs/PRODUCT.md), [design system](docs/DESIGN_SYSTEM.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [API](docs/API_CONTRACTS.md), [security](docs/SECURITY.md), [tests](docs/TEST_PLAN.md), [assets](docs/ASSET_REGISTER.md), [roadmap](docs/ROADMAP.md), [decisions](docs/DECISIONS.md), [Phase 1 results](docs/evidence/PHASE_1.md).
+[Product](docs/PRODUCT.md), [design system](docs/DESIGN_SYSTEM.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [API](docs/API_CONTRACTS.md), [security](docs/SECURITY.md), [tests](docs/TEST_PLAN.md), [assets](docs/ASSET_REGISTER.md), [roadmap](docs/ROADMAP.md), [decisions](docs/DECISIONS.md), results of [Phase 1](docs/evidence/PHASE_1.md) and [Phase 2](docs/evidence/PHASE_2.md).
 
 ## Author
 

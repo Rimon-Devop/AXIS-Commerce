@@ -4,29 +4,44 @@ The full reference is [openapi.json](openapi.json), generated from the registere
 
 All paths start with `/api/v1`. Workspace paths start with `/workspaces/{workspaceSlug}`.
 
-| Method and path             | Access           |
-| --------------------------- | ---------------- |
-| `GET /health`, `GET /ready` | public           |
-| `POST /auth/login`          | public           |
-| `POST /demo/sessions`       | public           |
-| `GET /auth/session`         | session          |
-| `POST /auth/logout`         | session          |
-| `GET …`                     | `workspace:read` |
-| `GET …/dashboard/summary`   | `overview:read`  |
-| `GET …/dashboard/series`    | `overview:read`  |
-| `GET …/dashboard/channels`  | `overview:read`  |
-| `GET …/dashboard/attention` | `overview:read`  |
-| `GET …/dashboard/low-stock` | `overview:read`  |
-| `GET …/orders`              | `orders:read`    |
+| Method and path                                                                         | Access            |
+| --------------------------------------------------------------------------------------- | ----------------- |
+| `GET /health`, `GET /ready`                                                             | public            |
+| `POST /auth/login`                                                                      | public            |
+| `POST /demo/sessions`                                                                   | public            |
+| `GET /auth/session`                                                                     | session           |
+| `POST /auth/logout`                                                                     | session           |
+| `GET …`                                                                                 | `workspace:read`  |
+| `GET …/dashboard/summary`                                                               | `overview:read`   |
+| `GET …/dashboard/series`                                                                | `overview:read`   |
+| `GET …/dashboard/channels`                                                              | `overview:read`   |
+| `GET …/dashboard/attention`                                                             | `overview:read`   |
+| `GET …/dashboard/low-stock`                                                             | `overview:read`   |
+| `GET …/orders`, `…/orders/queues`, `…/orders/{id}`                                      | `orders:read`     |
+| `GET …/customer-options`                                                                | `orders:write`    |
+| `POST …/orders`, `…/orders/quote`, `PATCH …/orders/{id}`                                | `orders:write`    |
+| `POST …/orders/{id}/confirm`, `/payment`, `/fulfill`, `/cancel`                         | `orders:write`    |
+| `POST …/orders/{id}/notes`                                                              | `orders:note`     |
+| `GET …/products`, `…/products/{id}`, `…/variants`                                       | `products:read`   |
+| `POST …/products`, `…/products/{id}/status`, `…/products/{id}/variants`                 | `products:write`  |
+| `PATCH …/products/{id}`, `…/variants/{id}`                                              | `products:write`  |
+| `GET …/inventory`, `…/inventory/movements`, `…/inventory/reconciliation`, `…/locations` | `inventory:read`  |
+| `POST …/inventory/receive`, `/adjust`, `/transfer`, `PATCH …/inventory/{id}`            | `inventory:write` |
+| `POST …/locations`, `PATCH …/locations/{id}`                                            | `locations:write` |
 
 `health` and `ready` are infrastructure checks and are not in the OpenAPI file.
 
 ## Conventions
 
 - Writes need JSON, our own `Origin`, and `X-CSRF-Token` once signed in. The token comes with the session.
+- Every write in a workspace needs an `Idempotency-Key` of 16 to 64 letters, digits, `-` or `_`. Repeating the same request returns the first result. A key used for something else answers 409 `KEY_REUSED`.
+- Edits send the `version` they are based on. An older version answers 409 `CHANGED_ELSEWHERE`.
+- Amounts in requests and responses are whole minor units. The server calculates every total, and `quote` shows them before an order exists.
 - Dates are store-local days, `YYYY-MM-DD`, both ends included, 366 at most.
-- Order lists return `nextCursor`. Send it back as `cursor`. `null` means the end.
+- Order and movement lists return `nextCursor`. Send it back as `cursor`. `null` means the end. Products and stock take `page` and `limit`.
 - Unknown query parameters are refused.
+
+Refusals with their own code include `INSUFFICIENT_STOCK`, `INVALID_TRANSITION`, `PAYMENT_REQUIRED`, `SOURCE_OWNED` for imported records, `ARCHIVED`, `LOCATION_CLOSED` and `LOCATION_IN_USE`.
 
 Every error has the same shape:
 
