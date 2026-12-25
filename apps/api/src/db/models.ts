@@ -113,6 +113,7 @@ const invitationSchema = new Schema(
     role: { type: String, enum: ROLES, required: true },
     state: { type: String, enum: ['open', 'used', 'withdrawn'], default: 'open', required: true },
     invitedBy: text,
+    invitedById: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     /** Real time, also in demo data. */
     expiresAt: { type: Date, required: true },
   },

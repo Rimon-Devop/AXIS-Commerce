@@ -151,6 +151,23 @@ describe('members', () => {
     expect(refused.body.error.code).toBe('OWN_ACCESS');
   });
 
+  it('withdraws the open links of an owner who loses access', async () => {
+    const other = await member('operations@example.test');
+    const path = `${base}/members/${other.id}`;
+    const promote = { version: other.version, role: 'owner', state: 'active' };
+    await owner.patch(path).send(promote).expect(200);
+    const second = await signIn(app, 'operations@example.test');
+    const theirs = await invite('back-door@example.test', 'owner', second);
+    const mine = await invite('kept@example.test');
+    const demote = { version: other.version + 1, role: 'operations', state: 'active' };
+    await owner.patch(path).send(demote).expect(200);
+    await guest('lookup', { token: theirs.token }).expect(404);
+    await guest('accept', { token: theirs.token, account }).expect(404);
+    await guest('lookup', { token: mine.token }).expect(200);
+    const entry = await AuditLog.findOne({ resourceId: other.id }).sort({ _id: -1 }).lean();
+    expect(entry?.summary).toContain('open invitations withdrawn: 1');
+  });
+
   it('always keeps an owner, even when two remove each other at once', async () => {
     const other = await member('operations@example.test');
     const promote = { version: other.version, role: 'owner', state: 'active' };

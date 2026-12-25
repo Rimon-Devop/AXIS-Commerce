@@ -107,10 +107,19 @@ export async function updateMember(
       tx,
     );
     if (!changed) throw stale();
+    // Links made by an owner who loses access would let that person back in.
+    const lost = member.role === 'owner' && (role !== 'owner' || state !== 'active');
+    const theirs = lost
+      ? await scope.find('Invitation', { ...usable(), invitedById: member.userId }, { tx })
+      : [];
+    for (const { _id } of theirs) {
+      await scope.update('Invitation', { _id }, { $set: { state: 'withdrawn' } }, tx);
+    }
     const user = await User.findById(member.userId).session(tx).lean();
     const parts = [
       member.role !== role && `role changed to ${ROLE_LABELS[role]}`,
       member.state !== state && (state === 'suspended' ? 'access suspended' : 'access restored'),
+      theirs.length > 0 && `open invitations withdrawn: ${theirs.length}`,
     ].filter(Boolean);
     await audit(scope, tx, {
       action: 'member.updated',
@@ -166,6 +175,7 @@ export async function createInvitation(
           email,
           role,
           invitedBy: scope.actor.name,
+          invitedById: scope.actor.id && oid(scope.actor.id),
           expiresAt: copyEnds && copyEnds < expiresAt ? copyEnds : expiresAt,
         },
       ],
