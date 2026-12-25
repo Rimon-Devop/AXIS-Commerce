@@ -3,6 +3,7 @@ import { changeStock, lowSince, type MovementType, type Stock } from '@axis/comm
 import type { BalanceDoc } from '../db/models';
 import type { WorkspaceScope } from '../db/scope';
 import { stale } from '../db/command';
+import { noteLowStock } from './automations';
 
 interface StockMove {
   balance: BalanceDoc;
@@ -40,6 +41,7 @@ export async function moveStock(
     tx,
   );
   if (!updated) throw stale();
+  await noteLowStock(scope, tx, balance, updated);
   await scope.insert(
     'Movement',
     [

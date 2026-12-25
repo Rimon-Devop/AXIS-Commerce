@@ -15,6 +15,7 @@ import type { BalanceDoc, MovementDoc } from '../db/models';
 import type { WorkspaceScope } from '../db/scope';
 import { HttpError, notFound } from '../http/errors';
 import { afterCursor, contains, encodeCursor, oid, requireNative, requireStore } from './shared';
+import { noteLowStock } from './automations';
 import { moveStock, openBalance } from './stock';
 
 const { trusted } = mongoose;
@@ -385,7 +386,7 @@ export async function setReorderPoint(
     const balance = await requireBalance(scope, tx, id, input.version);
     const { reorderPoint } = input;
     const low = balance.onHand - balance.reserved <= reorderPoint;
-    await scope.update(
+    const updated = await scope.update(
       'InventoryBalance',
       { _id: balance._id },
       {
@@ -394,6 +395,7 @@ export async function setReorderPoint(
       },
       tx,
     );
+    if (updated) await noteLowStock(scope, tx, balance, updated);
     await audit(scope, tx, {
       action: 'stock.reorder',
       resourceType: 'inventory',

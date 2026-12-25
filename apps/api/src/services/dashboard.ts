@@ -153,6 +153,20 @@ export async function getLowStock(
   };
 }
 
+/** Products at or below their reorder point, those that ran out counted apart. */
+export async function lowStockCounts(scope: WorkspaceScope, store: StoreDoc) {
+  const rows = await scope.aggregate<{ _id: boolean; count: number }>(
+    'InventoryBalance',
+    { storeId: store._id },
+    [
+      ...belowReorderPoint(scope),
+      { $group: { _id: { $lte: ['$available', 0] }, count: { $sum: 1 } } },
+    ],
+  );
+  const of = (out: boolean) => rows.find((row) => row._id === out)?.count ?? 0;
+  return { low: of(false), out: of(true) };
+}
+
 const SEVERITY = { critical: 0, warning: 1, info: 2 } as const;
 
 /** Problems open now, worst first. Stale syncs cover every store in the workspace. */
