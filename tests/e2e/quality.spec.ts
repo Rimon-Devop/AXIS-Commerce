@@ -73,6 +73,10 @@ const SCREENS = [
   ['marketing/events?hours=168&state=failed', 'Event stream'],
   ['marketing/funnel', 'Visits by step'],
   ['marketing/pixels', 'Where events come from'],
+  ['integrations', 'Other shops'],
+  ['integrations/imports', 'What a file needs'],
+  ['activity', 'Jobs'],
+  ['automations', 'Rules'],
 ] as const;
 
 /** Visits every AXIS screen, with one order, one customer and one product opened. */
@@ -88,6 +92,7 @@ async function eachScreen(page: Page, visit: () => Promise<void>) {
     ['orders?q=AX-1248', 'AX-1248', 'Shipments'],
     ['customers?q=Customer%20039', 'Customer 039', 'History'],
     ['products?q=apron', 'Canvas apron', 'Stock movements'],
+    ['integrations', 'Tarnwood Dhaka shop', 'Syncs'],
   ] as const) {
     await page.goto(`/app/tarnwood/${path}`);
     await page.getByRole('link', { name: link, exact: true }).click();
@@ -95,6 +100,12 @@ async function eachScreen(page: Page, visit: () => Promise<void>) {
     await settled(page);
     await visit();
   }
+  await page.goto('/app/tarnwood/activity?type=webhook');
+  await region(page, 'Jobs')
+    .getByRole('link', { name: /Order 1056/ })
+    .click();
+  await expect(region(page, 'What was received')).toBeVisible();
+  await visit();
 }
 
 for (const size of SIZES) {
@@ -230,6 +241,35 @@ test('the event inspector and source dialogs are accessible', async ({ page }) =
     await measure(page);
     await page.keyboard.press('Escape');
   }
+});
+
+test('integration dialogs, the alerts and a checked file are accessible', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openDemo(page);
+  await page.goto('/app/tarnwood/integrations');
+  await page.getByRole('button', { name: /^Alerts/ }).click();
+  await expect(page.getByRole('group', { name: 'Alerts' }).getByRole('listitem')).not.toHaveCount(
+    0,
+  );
+  await check(page);
+  await measure(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Tarnwood Dhaka shop' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('dialog', { name: /^Settings of/ })).toBeVisible();
+  await check(page);
+  await measure(page);
+  await page.keyboard.press('Escape');
+  await page.goto('/app/tarnwood/integrations/imports');
+  await page.getByLabel('Order file').setInputFiles({
+    name: 'orders.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Order,Email,SKU,Quantity\nQ-1,q@example.test,MUG-SAND,1\nQ-2,q,X,1'),
+  });
+  await page.getByRole('button', { name: 'Check the file' }).click();
+  await expect(region(page, 'Problems')).toBeVisible();
+  await check(page);
+  await measure(page);
 });
 
 test('the phone menu traps focus and gives it back', async ({ page }) => {
