@@ -31,6 +31,9 @@ export function change(ratio: number): string {
   return `${ratio > 0 ? '+' : '−'}${percent}%`;
 }
 
+/** 37.2%, for a part of a whole. */
+export const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`;
+
 const dayFormat = (options: Intl.DateTimeFormatOptions) => {
   const format = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' });
   return (day: string) => format.format(new Date(`${day}T00:00:00Z`));

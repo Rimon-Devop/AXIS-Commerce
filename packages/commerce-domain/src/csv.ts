@@ -20,6 +20,9 @@ export function csvMoney(minor: number, currency: Currency): string {
   return `${minor < 0 ? '-' : ''}${whole}${exponent ? `.${digits.slice(-exponent)}` : ''}`;
 }
 
+/** A longer report is refused, never cut short. */
+export const MAX_EXPORT_ROWS = 10_000;
+
 /** Lines end as RFC 4180 asks. The byte order mark tells Excel that this is UTF-8. */
 export const csvFile = (lines: string[][]) =>
   `\uFEFF${lines.map((cells) => `${cells.join(',')}\r\n`).join('')}`;

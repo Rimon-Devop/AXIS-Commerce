@@ -117,7 +117,6 @@ export type SalesProduct = SalesProducts['items'][number];
 // Reports
 export const REPORT_TYPES = ['days', 'channels', 'products', 'orders', 'stores'] as const;
 export type ReportType = (typeof REPORT_TYPES)[number];
-export const MAX_EXPORT_ROWS = 10_000;
 
 const reportFields = {
   type: z.enum(REPORT_TYPES),

@@ -48,9 +48,10 @@ export function SalesChart({ series, issues }: { series: Series; issues: Attenti
       before: before
         ? { label: shortDay(before.day), value: before.netSalesMinor, text: text(before) }
         : null,
-      issues: pins
-        .find((pin) => pin.index === index)
-        ?.items.map((item) => describeAttention(item).title) ?? [],
+      issues:
+        pins
+          .find((pin) => pin.index === index)
+          ?.items.map((item) => describeAttention(item).title) ?? [],
     };
   });
   return (

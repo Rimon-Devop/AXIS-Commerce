@@ -2,15 +2,15 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import mongoose from 'mongoose';
 import { beforeAll, describe, expect, it } from 'vitest';
-import {
-  MAX_EXPORT_ROWS,
-  type Exports,
-  type Orders,
-  type Report,
-  type SalesChannels,
-  type SalesProducts,
-  type SalesSummary,
-  type SalesTrend,
+import { MAX_EXPORT_ROWS } from '@axis/commerce-domain';
+import type {
+  Exports,
+  Orders,
+  Report,
+  SalesChannels,
+  SalesProducts,
+  SalesSummary,
+  SalesTrend,
 } from '@axis/contracts';
 import { AuditLog, Channel, Order, Product, StoreModel } from '../src/db/models';
 import { makeApp, openDemo, signIn, useSeededDatabase } from './harness';

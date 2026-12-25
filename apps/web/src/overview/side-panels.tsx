@@ -69,15 +69,29 @@ export function AttentionList({ attention, linkFor }: AttentionProps) {
   );
 }
 
-export function ChannelBars({ data }: { data: Channels }) {
+interface ChannelProps {
+  data: Channels;
+  /** Null for roles without sales analytics. */
+  linkFor: ((id: string) => string) | null;
+}
+export function ChannelBars({ data, linkFor }: ChannelProps) {
   const largest = Math.max(...data.channels.map((channel) => channel.netSalesMinor), 1);
   return (
     <ul className="space-y-4 px-4 pt-1.5 pb-5 sm:px-5">
       {data.channels.map((channel) => (
-        <li key={channel.name}>
+        <li key={channel.id} className="relative">
           <p className="flex justify-between gap-3">
             <span>
-              {channel.name}{' '}
+              {linkFor ? (
+                <Link
+                  to={linkFor(channel.id)}
+                  className="link after:absolute after:-inset-y-1.5 after:inset-x-0"
+                >
+                  {channel.name}
+                </Link>
+              ) : (
+                channel.name
+              )}{' '}
               <span className="text-[12.5px] text-muted">{count(channel.orderCount)} orders</span>
             </span>
             <span className="tabular-nums">{money(channel.netSalesMinor, data.currency)}</span>

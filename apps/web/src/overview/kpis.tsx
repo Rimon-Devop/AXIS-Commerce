@@ -1,45 +1,22 @@
-import { Info } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { Comparison, Summary } from '@axis/contracts';
-import { change, count, dateTime, dayRange, money, shortDay } from '../format';
-import { Popup } from '../ui/popup';
+import { Link } from 'react-router';
+import type { Summary } from '@axis/contracts';
+import { count, dateTime, dayRange, money } from '../format';
+import { Delta, Explain } from '../ui/figures';
 import { Loading, Skeleton } from '../ui/states';
-
-interface DeltaProps {
-  ratio: number | null;
-  against: string;
-  comparison: Comparison;
-}
-/** Says why there is nothing to compare with, instead of showing a misleading change. */
-export function Delta({ ratio, against, comparison }: DeltaProps) {
-  if (comparison.coverage !== 'complete') {
-    return (
-      <span className="text-muted">
-        No comparison
-        {comparison.recordsFrom && `, records start ${shortDay(comparison.recordsFrom)}`}
-      </span>
-    );
-  }
-  if (ratio === null) return <span className="text-muted">None in {against}</span>;
-  const tone = ratio > 0 ? 'text-positive' : ratio < 0 ? 'text-negative' : '';
-  return (
-    <span className="text-muted">
-      <span className={`font-semibold ${tone}`}>{change(ratio)}</span>{' '}
-      <span className="sr-only sm:not-sr-only">vs {against}</span>
-    </span>
-  );
-}
 
 interface FigureProps {
   label: string;
   definition: string;
   value: string;
+  /** Opens what was counted. */
+  link?: string | undefined;
   note: ReactNode;
   lead?: boolean;
   /** Keeps the definition on screen for the last column. */
   alignEnd?: boolean;
 }
-function Figure({ label, definition, value, note, lead, alignEnd }: FigureProps) {
+function Figure({ label, definition, value, link, note, lead, alignEnd }: FigureProps) {
   return (
     <div
       className={
@@ -50,15 +27,9 @@ function Figure({ label, definition, value, note, lead, alignEnd }: FigureProps)
     >
       <dt className="flex items-center gap-0.5 text-xs whitespace-nowrap text-muted sm:text-[13.5px]">
         {label}
-        <Popup
-          label={`${label} explained`}
-          triggerLabel={`What ${label.toLowerCase()} means`}
-          trigger={<Info size={14} aria-hidden />}
-          triggerClass="grid size-6 place-items-center rounded-full hover:text-ink"
-          panelClass={`w-60 p-3 text-[13px] whitespace-normal ${alignEnd ? 'right-0' : 'left-0 max-sm:-left-16'}`}
-        >
-          {() => definition}
-        </Popup>
+        <Explain term={label} alignEnd={alignEnd}>
+          {definition}
+        </Explain>
       </dt>
       <dd
         className={`font-display font-bold tracking-[-0.02em] ${
@@ -67,7 +38,16 @@ function Figure({ label, definition, value, note, lead, alignEnd }: FigureProps)
             : 'text-[19px] sm:text-[22px] lg:text-[26px]'
         }`}
       >
-        {value}
+        {link ? (
+          <Link
+            to={link}
+            className="underline decoration-field decoration-1 underline-offset-[5px] hover:decoration-ink"
+          >
+            {value}
+          </Link>
+        ) : (
+          value
+        )}
       </dd>
       <dd className="mt-0.5 text-xs sm:text-[13px]">{note}</dd>
     </div>
@@ -77,7 +57,13 @@ function Figure({ label, definition, value, note, lead, alignEnd }: FigureProps)
 const STRIP =
   'grid grid-cols-3 border-y border-rule pt-3 sm:grid-cols-[1.35fr_1fr_1fr_1fr] sm:pt-0';
 
-export function Kpis({ summary, timezone }: { summary: Summary; timezone: string }) {
+interface Props {
+  summary: Summary;
+  timezone: string;
+  /** The lists behind the counts, for roles that see orders. */
+  orders: { counted: string; open: string } | null;
+}
+export function Kpis({ summary, timezone, orders }: Props) {
   const { current, previous, change: delta, comparison, openFulfillment: open, currency } = summary;
   const against = dayRange(previous.period.from, previous.period.to, false);
   return (
@@ -93,6 +79,7 @@ export function Kpis({ summary, timezone }: { summary: Summary; timezone: string
         label="Orders"
         definition="Confirmed and completed orders placed in the selected dates."
         value={count(current.orderCount)}
+        link={current.orderCount ? orders?.counted : undefined}
         note={<Delta ratio={delta.orderCount} against={against} comparison={comparison} />}
       />
       <Figure
@@ -108,6 +95,7 @@ export function Kpis({ summary, timezone }: { summary: Summary; timezone: string
         label="To fulfill"
         definition={`Orders with items still to send. This is the position at ${dateTime(open.asOf, timezone)}, whatever dates are selected.`}
         value={count(open.count)}
+        link={open.count ? orders?.open : undefined}
         note={
           <span className="text-muted">
             {open.lateCount ? `${count(open.lateCount)} over 48 hours` : 'None over 48 hours'}

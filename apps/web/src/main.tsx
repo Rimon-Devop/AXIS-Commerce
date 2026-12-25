@@ -13,6 +13,8 @@ import { Loading, Skeleton } from './ui/states';
 import './styles.css';
 
 const Overview = lazy(() => import('./overview/page'));
+const SalesPage = lazy(() => import('./sales/page'));
+const ReportsPage = lazy(() => import('./reports/page'));
 const OrdersPage = lazy(() => import('./orders/list'));
 const OrderPage = lazy(() => import('./orders/detail'));
 const NewOrderPage = lazy(async () => ({ default: (await import('./orders/form')).NewOrderPage }));
@@ -74,6 +76,8 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <WorkspaceHome /> },
       { path: 'overview', element: page('overview', <Overview />) },
+      { path: 'sales', element: page('sales', <SalesPage />) },
+      { path: 'reports', element: page('reports', <ReportsPage />) },
       { path: 'orders', element: page('orders', <OrdersPage />) },
       { path: 'orders/new', element: page('the form', <NewOrderPage />) },
       { path: 'orders/:id', element: page('order', <OrderPage />) },

@@ -24,7 +24,7 @@ export function useParamsState() {
       },
       { preventScrollReset: true },
     );
-  return { get: (name: string) => params.get(name) ?? undefined, update };
+  return { params, get: (name: string) => params.get(name) ?? undefined, update };
 }
 
 export const pickStore = (workspace: Workspace, slug: string | null | undefined) =>
@@ -74,16 +74,18 @@ export function StorePicker({
   stores,
   value,
   onChange,
+  className = 'max-sm:flex-1',
 }: {
   stores: Store[];
   value: string;
   onChange: (slug: string) => void;
+  className?: string;
 }) {
   return (
     <Select
       label="Store"
       icon={StoreIcon}
-      className="max-sm:flex-1"
+      className={className}
       value={value}
       options={stores.map((store) => ({ value: store.slug, label: store.name }))}
       onChange={onChange}

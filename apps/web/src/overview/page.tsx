@@ -15,6 +15,7 @@ import { dateTime, dayRange } from '../format';
 import type { ShellContext } from '../shell/shell';
 import { Panel } from '../ui/panel';
 import { Load } from '../ui/load';
+import { withFilters } from '../sales/links';
 import { StorePicker } from '../ui/filters';
 import { Empty, Loading, Skeleton, SkeletonRows } from '../ui/states';
 import { TrendLegend } from '../ui/trend-chart';
@@ -109,6 +110,8 @@ function Dashboard({
     return null;
   };
 
+  const seesReports = workspace.permissions.includes('reports:read');
+  const salesLink = (channel?: string) => withFilters('../sales', { ...period, channel });
   const others = workspace.stores.filter((item) => item.currency !== store.currency);
   const channelPanel = (
     <Panel title="Sales by channel">
@@ -119,7 +122,7 @@ function Dashboard({
       >
         {(data) =>
           data.channels.length ? (
-            <ChannelBars data={data} />
+            <ChannelBars data={data} linkFor={seesReports ? salesLink : null} />
           ) : (
             <Empty title="No sales in these dates">
               Choose a longer period to compare channels.
@@ -203,7 +206,20 @@ function Dashboard({
       )}
 
       <Load query={summary} what="the figures" skeleton={<KpisSkeleton />}>
-        {(data) => <Kpis summary={data} timezone={store.timezone} />}
+        {(data) => (
+          <Kpis
+            summary={data}
+            timezone={store.timezone}
+            orders={
+              seesOrders
+                ? {
+                    counted: withFilters('../orders', { ...period, status: 'sales' }),
+                    open: `../orders?store=${store.slug}&queue=open`,
+                  }
+                : null
+            }
+          />
+        )}
       </Load>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.86fr)_minmax(0,1fr)]">
@@ -211,6 +227,14 @@ function Dashboard({
           title="Sales over time"
           aside={
             <>
+              {seesReports && (
+                <Link
+                  to={salesLink()}
+                  className="link inline-flex items-center text-[13px] max-sm:min-h-11"
+                >
+                  View sales
+                </Link>
+              )}
               {series.data && (
                 <div className="max-sm:order-last max-sm:w-full">
                   <TrendLegend

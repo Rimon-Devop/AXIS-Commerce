@@ -49,6 +49,10 @@ async function call<T>(method: Method, path: string, body?: unknown, key?: strin
     throw new ApiError(0, 'NETWORK', 'The server could not be reached. Check your connection.');
   }
   if (response.status === 204) return undefined as T;
+  if (response.ok && response.headers.get('Content-Type')?.startsWith('text/csv')) {
+    const name = /filename="?([^";]+)/.exec(response.headers.get('Content-Disposition') ?? '')?.[1];
+    return { name: name ?? 'report.csv', file: await response.blob() } as T;
+  }
   const data: unknown = await response.json().catch(() => null);
   if (response.ok) return data as T;
 
