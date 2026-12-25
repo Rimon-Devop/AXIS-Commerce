@@ -17,6 +17,8 @@ export * from './catalog';
 export * from './customers';
 export * from './fulfillment';
 export * from './inventory';
+export * from './choices';
+export * from './integrations';
 export * from './orders';
 export * from './sales';
 export * from './shop';

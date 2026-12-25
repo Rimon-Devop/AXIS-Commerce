@@ -25,6 +25,14 @@ export const PERMISSIONS = [
   'reports:export',
   'pixels:read',
   'pixels:write',
+  'integrations:read',
+  'integrations:write',
+  'integrations:run',
+  'imports:write',
+  'activity:read',
+  'activity:retry',
+  'automations:write',
+  'notifications:write',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -33,6 +41,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   owner: PERMISSIONS,
   operations: [
     'workspace:read',
+    'notifications:write',
     'overview:read',
     'orders:read',
     'orders:write',
@@ -43,9 +52,16 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'customers:write',
     'reports:read',
     'reports:export',
+    'integrations:read',
+    'integrations:run',
+    'imports:write',
+    'activity:read',
+    'activity:retry',
+    'automations:write',
   ],
   inventory: [
     'workspace:read',
+    'notifications:write',
     'overview:read',
     'orders:read',
     'products:read',
@@ -54,9 +70,11 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'inventory:write',
     'locations:write',
     'reports:read',
+    'activity:read',
   ],
   marketing: [
     'workspace:read',
+    'notifications:write',
     'overview:read',
     'products:read',
     'reports:read',
@@ -66,6 +84,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   ],
   support: [
     'workspace:read',
+    'notifications:write',
     'orders:read',
     'orders:note',
     'products:read',
@@ -80,6 +99,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'inventory:read',
     'customers:read',
     'reports:read',
+    'integrations:read',
+    'activity:read',
   ],
 };
 
