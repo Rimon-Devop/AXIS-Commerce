@@ -189,6 +189,42 @@
     padding: 0 10px;
     font-size: 13px;
   }
+  /* Says On or Off in words, so the state is never colour alone. */
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 68px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--color-field);
+    border-radius: 16px;
+    background: var(--color-panel);
+    font-size: 13px;
+    font-weight: 600;
+    position: relative;
+  }
+  .switch::before {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--color-muted);
+  }
+  .switch[aria-checked='true'] {
+    justify-content: flex-start;
+    border-color: var(--color-brand);
+    background: var(--color-brand);
+    color: white;
+  }
+  .switch[aria-checked='true']::before {
+    left: auto;
+    right: 4px;
+    background: white;
+  }
   .tab {
     min-height: 32px;
     padding: 0 2px;
@@ -211,6 +247,15 @@
     .tab,
     .field {
       min-height: 44px;
+    }
+    .switch {
+      width: 88px;
+      height: 44px;
+      border-radius: 22px;
+    }
+    .switch::before {
+      width: 34px;
+      height: 34px;
     }
     /* Smaller text makes phones zoom in when a field gets focus. */
     .field {
