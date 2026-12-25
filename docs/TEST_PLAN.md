@@ -46,6 +46,16 @@ In the browser, `events.spec.ts` records every request of a visit. It checks tha
 
 In the browser, `integrations.spec.ts` follows a valid, a repeated, a late, a lost, a forged and an unusable webhook from the shop to the order, the activity and the alert.
 
-## Still to come
+## Settings and team
 
-A second browser and performance (Phase 7).
+`settings.test.ts` uses an invitation twice, late, withdrawn, altered and at the same moment. It lets two owners remove each other at once, after which one must remain. It checks that a changed password ends every other session, that nobody changes their own access, and that people invited into a demo copy disappear with it.
+
+`seed.test.ts` checks that a database that holds anything is never filled again.
+
+## Second browser
+
+`tests/e2e/firefox.ts` drives stock Firefox through its own WebDriver, because Playwright needs a build of its own. It opens a demo, compares net sales with Python, follows a shop order until it is sent, looks for the joined purchase, invites a person and checks the narrowest window for overflow.
+
+## Speed
+
+`tests/e2e/measure.ts` loads four screens three times each without a cache, on a desktop and on a slowed-down phone profile. `scripts/measure-api.ts` copies the seeded orders until one store has 50,250 and times eleven requests forty times each. Both print what they measured and decide nothing.

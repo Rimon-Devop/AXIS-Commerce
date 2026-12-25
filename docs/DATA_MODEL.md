@@ -8,6 +8,7 @@ Every commerce document has a `workspaceId`, and every unique or listing index s
 | `sessions`             | Hashed token, expiry, revocation                                      | token hash                                                 |
 | `workspaces`           | Tenant, the fixed clock, and the end of a demo copy                   | slug, except demo copies                                   |
 | `memberships`          | One role per person and workspace                                     | workspace, user                                            |
+| `invitations`          | Email, role, end and state. Never the link                            | none. One open per email, kept by the team version         |
 | `stores`               | One currency and time zone each                                       | workspace, slug                                            |
 | `channels`             | Where orders come from                                                | workspace, store, type                                     |
 | `locations`            | Where stock is kept                                                   | workspace, code                                            |

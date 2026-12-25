@@ -49,6 +49,13 @@ All paths start with `/api/v1`. Workspace paths start with `/workspaces/{workspa
 | `GET …/inventory`, `…/inventory/movements`, `…/inventory/reconciliation`, `…/locations`                                         | `inventory:read`                               |
 | `POST …/inventory/receive`, `/adjust`, `/transfer`, `PATCH …/inventory/{id}`                                                    | `inventory:write`                              |
 | `POST …/locations`, `PATCH …/locations/{id}`                                                                                    | `locations:write`                              |
+| `GET …/settings`, `PATCH …/preferences`                                                                                         | `workspace:read`, `preferences:write`          |
+| `PATCH …/settings`, `PATCH …/stores/{id}`                                                                                       | `settings:write`                               |
+| `GET …/members`                                                                                                                 | `team:read`                                    |
+| `PATCH …/members/{id}`, `POST …/invitations`, `…/invitations/{id}/withdraw`                                                     | `team:write`                                   |
+| `GET …/audit-log`                                                                                                               | `audit:read`                                   |
+| `POST /invites/lookup`, `/invites/accept`                                                                                       | public, with the token of the link             |
+| `GET /account`, `PATCH /account`, `POST /account/password`, `/account/sign-out-others`                                          | session                                        |
 
 `health` and `ready` are infrastructure checks and are not in the OpenAPI file.
 

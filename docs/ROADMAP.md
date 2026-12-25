@@ -8,8 +8,8 @@
 | 3     | Demo storefront, simulated checkout, customers     | Approved         |
 | 4     | Sales analytics and reports                        | Approved         |
 | 5     | Pixels, tracking events and consent                | Approved         |
-| 6     | Integrations, webhooks and automation              | Ready for review |
-| 7     | Full review, public introduction, release proposal | Not started      |
+| 6     | Integrations, webhooks and automation              | Approved         |
+| 7     | Full review, public introduction, release proposal | Ready for review |
 | 8     | Optional extensions                                | Not started      |
 
-Each phase stops for the owner's approval. Nothing is deployed.
+The owner approved phases 7 and 8 in advance. Hosting, accounts, payments and live connections still need their own approval. Nothing is deployed.

@@ -96,6 +96,16 @@ Person ────── sync, import ──── change + job, one transactio
 
 The upload is kept as text rows for a day. A check reads it with the chosen columns and shows what would happen, without saving an order. Confirming works only if the result is still the same. The worker then creates one order per transaction through the same code as manual orders. A unique index on store and order number makes a second one impossible.
 
+## Team and access
+
+`services/team.ts` creates and uses invitations. The link holds the invitation's ID and a signature made with `SESSION_SECRET`, and the database holds neither the link nor the signature. Accepting it creates or finds the account and its membership in one transaction.
+
+Every change to a team first raises the workspace's team version in its transaction. Two changes at once therefore run one after the other, and the second one sees the first. That is how at least one owner always remains.
+
+## Pages
+
+The start page is part of the first script and asks the API nothing. Every other page loads its own code. For Overview and Orders that code is fetched while the session is still being checked. The API process compresses pages and scripts, but not its own answers, because packing secrets together with text from outside can reveal them.
+
 ## Demo copies
 
 Opening the demo builds the showcase data under new IDs, with one owner and an end time. `services/demo.ts` creates, ends and removes copies.

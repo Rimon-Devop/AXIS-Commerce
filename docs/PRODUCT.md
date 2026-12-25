@@ -102,6 +102,15 @@ Sales and the funnel differ on purpose: Sales has every order, the funnel only t
 - A location can be closed once it is empty.
 - Records from an imported store are read-only. Only internal notes can be added.
 
+## Settings, team and account
+
+- **General** holds the workspace name and, for shops of our own, name, shipping price, tax and whether the online shop is open. New prices apply to new orders. Currency and time zone are fixed, because changing them would change the past.
+- **Team** lists people, roles and open invitations. An owner invites somebody by email address and passes the link on, because AXIS sends no email.
+- **Audit log** lists every change with person and time, and can be narrowed by area.
+- **Your account** holds name, password, the store to start with and the end of other sessions.
+
+Owners change all of this. Operations managers see the team and the log.
+
 ## Metric definitions
 
 | Metric                | Meaning                                                                                          |

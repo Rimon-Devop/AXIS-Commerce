@@ -57,3 +57,10 @@
 55. **Alerts stay inside AXIS.** Sending email or SMS needs a service and approval.
 56. **A low-stock alert needs a recovery before the next one**, so stock moving around its limit does not flood anybody.
 57. **No n8n workflow.** The plan allows one only after separate approval. The worker covers every rule of this phase.
+58. **An invitation is a link, not an email.** AXIS may not send mail. The owner copies the link, and its token stands behind `#`, which browsers do not send to servers.
+59. **Nobody changes their own access.** It prevents locking oneself out and raising one's own rights with one rule.
+60. **Currency and time zone cannot be edited.** Every old figure would change its meaning.
+61. **The start page is made of captures.** A drawing of the product would promise something. A script takes the pictures again from the running app.
+62. **Firefox runs outside Playwright.** Playwright's Firefox is a build of its own. The real one is worth more as evidence.
+63. **`pnpm seed --first` instead of a switch that allows deleting remotely.** A hosted demo needs data once, and never again.
+64. **One server is the suggested hosting.** Three processes fit into two gigabytes, and the free plans offer no worker.

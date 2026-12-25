@@ -79,6 +79,10 @@ The shop is a different brand, so a visitor always knows which side of the count
 
 Familjen Grotesk carries everything, large and tight in titles. Pictures have square corners and no frame. Only the yellow button is round.
 
+## Start page
+
+It shows the product instead of describing it. The axis runs across the page and the Overview stands on it. Below, the axis turns down and carries one real order through five screens. The line draws itself once, and stands still when reduced motion is on. Every picture is a capture, with its own version for phones.
+
 ## Behaviour
 
 - Colour changes take 140 ms and the drawer 220 ms. Nothing moves when reduced motion is on.
