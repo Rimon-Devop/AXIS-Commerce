@@ -1,0 +1,23 @@
+# Local single-node replica set. Transactions need a replica set.
+name: axis-commerce
+services:
+  mongo:
+    image: mongo:9.0.9
+    command: ['mongod', '--replSet', 'rs0', '--bind_ip_all']
+    ports: ['127.0.0.1:27017:27017']
+    volumes: ['mongo-data:/data/db']
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - >-
+          try { rs.status() } catch (e) {
+          rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] }) };
+          if (!db.hello().isWritablePrimary) quit(1)
+      interval: 3s
+      timeout: 10s
+      retries: 20
+volumes:
+  mongo-data:

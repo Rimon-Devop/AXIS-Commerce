@@ -1,0 +1,11 @@
+{
+  "name": "@axis/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@axis/commerce-domain": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

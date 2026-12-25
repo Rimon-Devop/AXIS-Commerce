@@ -1,0 +1,44 @@
+{
+  "name": "axis-commerce",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,green \"pnpm --filter @axis/api dev\" \"pnpm --filter @axis/web dev\"",
+    "db:up": "docker compose -f infrastructure/compose.yaml up -d --wait",
+    "db:down": "docker compose -f infrastructure/compose.yaml down",
+    "db:local": "tsx scripts/dev-mongo.ts",
+    "seed": "tsx --env-file-if-exists=.env apps/api/src/seed/cli.ts",
+    "fixtures": "tsx scripts/export-fixtures.ts && python3 -I scripts/expected_totals.py",
+    "openapi": "tsx scripts/openapi.ts",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "build": "pnpm --filter @axis/web build && pnpm --filter @axis/api build",
+    "start": "node --env-file-if-exists=.env apps/api/dist/server.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "mongodb-memory-server-core": "^12.1.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
