@@ -5,14 +5,25 @@ import {
   CONSENT_RULES,
   CURRENCIES,
   DELIVERY_STATES,
+  ERROR_CATEGORIES,
   EVENT_NAMES,
   FULFILLMENT_STATUSES,
+  JOB_STATES,
+  JOB_TYPES,
   MOVEMENT_TYPES,
   ORDER_STATUSES,
   PAYMENT_STATUSES,
   PROVIDERS,
 } from '@axis/commerce-domain';
-import { ROLES, SHOP_PAGES } from '@axis/contracts';
+import {
+  IMPORT_STATES,
+  INBOX_OUTCOMES,
+  PERMISSIONS,
+  ROLES,
+  SHOP_ANSWERS,
+  SHOP_PAGES,
+  SYNC_INTERVALS,
+} from '@axis/contracts';
 
 const currencies = Object.keys(CURRENCIES);
 const options = { timestamps: true, strict: 'throw' } as const;
@@ -246,6 +257,10 @@ const orderSchema = new Schema(
     taxMinor: whole(0),
     totalMinor: whole(0),
     orderedAt: { type: Date, required: true },
+    // Imported orders only: what the other shop said last, so older news never wins.
+    sourceStatus: { type: String, default: null },
+    sourceUpdatedAt: { type: Date, default: null },
+    sourceHash: { type: String, default: null },
     version: { ...whole(0), default: 0 },
   },
   options,
@@ -361,6 +376,19 @@ noteSchema.pre('validate', function () {
 noteSchema.index({ workspaceId: 1, orderId: 1, at: -1 });
 noteSchema.index({ workspaceId: 1, customerId: 1, at: -1 });
 
+export const AUDITED = [
+  'order',
+  'product',
+  'inventory',
+  'location',
+  'customer',
+  'report',
+  'source',
+  'integration',
+  'import',
+  'automation',
+  'job',
+] as const;
 /** Written with every change and never updated or deleted by the application. */
 const auditSchema = new Schema(
   {
@@ -370,7 +398,7 @@ const auditSchema = new Schema(
     action: text,
     resourceType: {
       type: String,
-      enum: ['order', 'product', 'inventory', 'location', 'customer', 'report', 'source'],
+      enum: AUDITED,
       required: true,
     },
     resourceId: { type: Schema.Types.ObjectId, required: true },
@@ -502,6 +530,267 @@ deliverySchema.index({ workspaceId: 1, sourceId: 1, at: -1, _id: -1 });
 deliverySchema.index({ workspaceId: 1, trackingEventId: 1 });
 deliverySchema.index({ dueAt: 1 }, { partialFilterExpression: { state: 'queued' } });
 
+// Integrations and background work
+const optionalId = { type: Schema.Types.ObjectId, default: null } as const;
+const moment = { type: Date, default: null } as const;
+const problem = new Schema(
+  {
+    category: { type: String, enum: ERROR_CATEGORIES, required: true },
+    message: text,
+    at: { type: Date, required: true },
+  },
+  { _id: false, strict: 'throw' },
+);
+
+/** A connection to another shop. Only a simulated one exists, and no secret is stored. */
+const integrationSchema = new Schema(
+  {
+    workspaceId,
+    storeId: id('Store'),
+    provider: { type: String, enum: ['woocommerce'], required: true, immutable: true },
+    mode: { type: String, enum: ['simulated'], required: true, immutable: true },
+    /** Part of the webhook address. It names the integration without saying whose it is. */
+    ref: { ...text, immutable: true },
+    name: text,
+    /** Put in front of the other shop's order numbers. */
+    orderPrefix: text,
+    state: { type: String, enum: ['active', 'paused'], default: 'active', required: true },
+    answer: { type: String, enum: SHOP_ANSWERS, default: 'accept', required: true },
+    everyMinutes: { type: Number, enum: SYNC_INTERVALS, default: 0, required: true },
+    /** Real time, unlike the demo times below. */
+    nextSyncAt: moment,
+    /** Orders changed up to here have been read completely. */
+    cursorAt: moment,
+    lastEventAt: moment,
+    problem: { type: problem, default: null },
+    /** The one sync that may be open at a time. */
+    openJobId: optionalId,
+    version: { ...whole(0), default: 0 },
+  },
+  options,
+);
+integrationSchema.index({ ref: 1 }, { unique: true });
+integrationSchema.index({ workspaceId: 1, storeId: 1 }, { unique: true });
+integrationSchema.index({ nextSyncAt: 1 });
+
+/** Every webhook that was accepted, once per delivery ID. */
+const inboxSchema = new Schema(
+  {
+    workspaceId,
+    integrationId: id('Integration'),
+    jobId: optionalId,
+    topic: text,
+    deliveryId: text,
+    receivedAt: { type: Date, required: true },
+    repeats: { ...whole(0), default: 0 },
+    outcome: { type: String, enum: INBOX_OUTCOMES, default: 'waiting', required: true },
+    /** Only the fields AXIS uses. Name and email are removed once processed. */
+    payload: { type: Schema.Types.Mixed, required: true },
+    orderNumber: { type: String, default: null },
+  },
+  { ...options, collection: 'webhookInbox', minimize: false },
+);
+inboxSchema.index({ workspaceId: 1, integrationId: 1, deliveryId: 1 }, { unique: true });
+inboxSchema.index({ workspaceId: 1, integrationId: 1, receivedAt: -1, _id: -1 });
+
+const syncRunSchema = new Schema(
+  {
+    workspaceId,
+    integrationId: id('Integration'),
+    jobId: id('Job'),
+    state: { type: String, enum: ['running', 'succeeded', 'failed'], required: true },
+    startedBy: text,
+    startedAt: { type: Date, required: true },
+    endedAt: moment,
+    pages: { ...whole(0), default: 0 },
+    seen: { ...whole(0), default: 0 },
+    created: { ...whole(0), default: 0 },
+    updated: { ...whole(0), default: 0 },
+    unchanged: { ...whole(0), default: 0 },
+    rejected: { ...whole(0), default: 0 },
+    issues: { type: [String], default: [] },
+  },
+  { ...options, collection: 'syncRuns' },
+);
+syncRunSchema.index({ workspaceId: 1, jobId: 1 }, { unique: true });
+syncRunSchema.index({ workspaceId: 1, integrationId: 1, startedAt: -1, _id: -1 });
+
+/** One piece of background work. The key makes sure it exists once. */
+const jobSchema = new Schema(
+  {
+    workspaceId,
+    type: { type: String, enum: JOB_TYPES, required: true, immutable: true },
+    key: { ...text, immutable: true },
+    title: text,
+    /** What it is about: an inbox message, a run, an import or a stock balance. */
+    subjectId: optionalId,
+    integrationId: optionalId,
+    /** Follows one piece of work from the request that caused it into the log. */
+    correlationId: { ...text, immutable: true },
+    state: { type: String, enum: JOB_STATES, default: 'queued', required: true },
+    at: { type: Date, required: true },
+    limit: whole(1),
+    attempts: [
+      new Schema(
+        {
+          at: { type: Date, required: true },
+          ok: { type: Boolean, default: null },
+          ms: { type: Number, default: null },
+          category: { type: String, enum: [...ERROR_CATEGORIES, null], default: null },
+          message: { type: String, default: null },
+        },
+        { _id: false, strict: 'throw' },
+      ),
+    ],
+    result: { type: String, default: null },
+    // Real time. The first is null unless it waits, the second unless it runs.
+    dueAt: moment,
+    leaseUntil: moment,
+    workerId: { type: String, default: null },
+    /** Raised by every claim, so a worker that lost its lease can change nothing. */
+    claim: { ...whole(0), default: 0 },
+  },
+  options,
+);
+jobSchema.index({ workspaceId: 1, key: 1 }, { unique: true });
+jobSchema.index({ workspaceId: 1, at: -1, _id: -1 });
+jobSchema.index({ workspaceId: 1, integrationId: 1, state: 1 });
+jobSchema.index({ dueAt: 1 }, { partialFilterExpression: { dueAt: { $type: 'date' } } });
+jobSchema.index({ leaseUntil: 1 }, { partialFilterExpression: { leaseUntil: { $type: 'date' } } });
+
+const notificationSchema = new Schema(
+  {
+    workspaceId,
+    /** One alert per problem, however often it is noticed. */
+    key: { ...text, immutable: true },
+    severity: { type: String, enum: ['critical', 'warning', 'info'], required: true },
+    title: text,
+    body: text,
+    at: { type: Date, required: true },
+    /** Only people with this permission see it. */
+    audience: { type: String, enum: PERMISSIONS, required: true },
+    target: {
+      type: new Schema(
+        { kind: { type: String, enum: ['job', 'inventory', 'summary'], required: true }, id: text },
+        { _id: false, strict: 'throw' },
+      ),
+      required: true,
+    },
+    storeId: optionalId,
+    readBy: { type: [Schema.Types.ObjectId], default: [] },
+  },
+  options,
+);
+notificationSchema.index({ workspaceId: 1, key: 1 }, { unique: true });
+notificationSchema.index({ workspaceId: 1, at: -1, _id: -1 });
+
+const automationSchema = new Schema(
+  {
+    workspaceId,
+    lowStock: { type: Boolean, default: true, required: true },
+    dailySummary: { type: Boolean, default: true, required: true },
+    version: { ...whole(0), default: 0 },
+  },
+  options,
+);
+automationSchema.index({ workspaceId: 1 }, { unique: true });
+
+const dailySummarySchema = new Schema(
+  {
+    workspaceId,
+    day: text,
+    at: { type: Date, required: true },
+    stores: [
+      new Schema(
+        {
+          name: text,
+          currency: { type: String, enum: currencies, required: true },
+          orderCount: whole(0),
+          netSalesMinor: whole(0),
+          open: whole(0),
+          late: whole(0),
+          low: whole(0),
+          out: whole(0),
+        },
+        { _id: false, strict: 'throw' },
+      ),
+    ],
+    stoppedJobs: whole(0),
+  },
+  { ...options, collection: 'dailySummaries' },
+);
+dailySummarySchema.index({ workspaceId: 1, day: 1 }, { unique: true });
+
+/** An uploaded order file. Its rows are deleted once they are imported or a day later. */
+const importSchema = new Schema(
+  {
+    workspaceId,
+    storeId: id('Store'),
+    file: text,
+    state: { type: String, enum: IMPORT_STATES, default: 'uploaded', required: true },
+    startedBy: text,
+    at: { type: Date, required: true },
+    headers: { type: [String], required: true },
+    rowCount: whole(1),
+    rows: {
+      type: [new Schema({ line: whole(1), cells: [String] }, { _id: false, strict: 'throw' })],
+      default: [],
+    },
+    mapping: { type: Schema.Types.Mixed, default: {} },
+    check: { type: Schema.Types.Mixed, default: null },
+    problems: {
+      type: [
+        new Schema(
+          { line: whole(0), order: { type: String, default: '' }, message: text },
+          { _id: false, strict: 'throw' },
+        ),
+      ],
+      default: [],
+    },
+    problemCount: { ...whole(0), default: 0 },
+    /** What will be saved, fixed when the import is confirmed. */
+    orders: { type: [Schema.Types.Mixed], default: [] },
+    /** Orders before this one are done, so a restart carries on here. */
+    next: { ...whole(0), default: 0 },
+    created: { ...whole(0), default: 0 },
+    skipped: { ...whole(0), default: 0 },
+    failed: { ...whole(0), default: 0 },
+    jobId: optionalId,
+    /** Real time. Null once confirmed. */
+    expiresAt: moment,
+    version: { ...whole(0), default: 0 },
+  },
+  { ...options, collection: 'importRuns', minimize: false },
+);
+importSchema.index({ workspaceId: 1, storeId: 1, at: -1, _id: -1 });
+importSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+/**
+ * The other shop's own records, in its own format. This stands in for a
+ * server elsewhere, so only the simulator reads or writes it.
+ */
+const shopRecordSchema = new Schema(
+  {
+    workspaceId,
+    integrationId: id('Integration'),
+    kind: { type: String, enum: ['order', 'product'], required: true },
+    number: whole(1),
+    modifiedAt: { type: Date, required: true },
+    payload: { type: Schema.Types.Mixed, required: true },
+  },
+  { ...options, collection: 'simulatedShopRecords', minimize: false },
+);
+shopRecordSchema.index({ workspaceId: 1, integrationId: 1, kind: 1, number: 1 }, { unique: true });
+shopRecordSchema.index({ workspaceId: 1, integrationId: 1, kind: 1, modifiedAt: 1, number: 1 });
+
+/** Which background workers are alive. Belongs to no workspace. */
+const workerSchema = new Schema(
+  { workerId: text, seenAt: { type: Date, required: true }, stoppedAt: moment },
+  options,
+);
+workerSchema.index({ workerId: 1 }, { unique: true });
+workerSchema.index({ seenAt: 1 }, { expireAfterSeconds: 86_400 });
+
 export const User = model('User', userSchema);
 export const SessionModel = model('Session', sessionSchema);
 export const WorkspaceModel = model('Workspace', workspaceSchema);
@@ -524,6 +813,16 @@ export const AuditLog = model('AuditLog', auditSchema);
 export const TrackingSource = model('TrackingSource', sourceSchema);
 export const TrackingEvent = model('TrackingEvent', trackingEventSchema);
 export const EventDelivery = model('EventDelivery', deliverySchema);
+export const Integration = model('Integration', integrationSchema);
+export const InboxMessage = model('InboxMessage', inboxSchema);
+export const SyncRunModel = model('SyncRun', syncRunSchema);
+export const JobModel = model('Job', jobSchema);
+export const Notification = model('Notification', notificationSchema);
+export const Automation = model('Automation', automationSchema);
+export const DailySummaryModel = model('DailySummary', dailySummarySchema);
+export const ImportRun = model('ImportRun', importSchema);
+export const ShopRecord = model('ShopRecord', shopRecordSchema);
+export const WorkerModel = model('Worker', workerSchema);
 export const Counter = model('Counter', counterSchema);
 export const Command = model('Command', commandSchema);
 
@@ -547,5 +846,14 @@ export type AuditDoc = Doc<typeof auditSchema>;
 export type TrackingSourceDoc = Doc<typeof sourceSchema>;
 export type TrackingEventDoc = Doc<typeof trackingEventSchema>;
 export type EventDeliveryDoc = Doc<typeof deliverySchema>;
+export type IntegrationDoc = Doc<typeof integrationSchema>;
+export type InboxDoc = Doc<typeof inboxSchema>;
+export type SyncRunDoc = Doc<typeof syncRunSchema>;
+export type JobDoc = Doc<typeof jobSchema>;
+export type NotificationDoc = Doc<typeof notificationSchema>;
+export type AutomationDoc = Doc<typeof automationSchema>;
+export type DailySummaryDoc = Doc<typeof dailySummarySchema>;
+export type ImportDoc = Doc<typeof importSchema>;
+export type ShopRecordDoc = Doc<typeof shopRecordSchema>;
 export type CounterDoc = Doc<typeof counterSchema>;
 export type CommandDoc = Doc<typeof commandSchema>;

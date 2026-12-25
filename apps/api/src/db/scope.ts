@@ -21,6 +21,24 @@ import {
   TrackingEvent,
   TrackingSource,
   Variant,
+  Automation,
+  DailySummaryModel,
+  ImportRun,
+  InboxMessage,
+  Integration,
+  JobModel,
+  Notification,
+  ShopRecord,
+  SyncRunModel,
+  type AutomationDoc,
+  type DailySummaryDoc,
+  type ImportDoc,
+  type InboxDoc,
+  type IntegrationDoc,
+  type JobDoc,
+  type NotificationDoc,
+  type ShopRecordDoc,
+  type SyncRunDoc,
   type AuditDoc,
   type BalanceDoc,
   type ChannelDoc,
@@ -66,6 +84,15 @@ export const TENANT_MODELS = {
   TrackingEvent,
   TrackingSource,
   Variant,
+  Automation,
+  DailySummary: DailySummaryModel,
+  ImportRun,
+  InboxMessage,
+  Integration,
+  Job: JobModel,
+  Notification,
+  ShopRecord,
+  SyncRun: SyncRunModel,
 } as const;
 type TenantModel = keyof typeof TENANT_MODELS;
 
@@ -90,6 +117,15 @@ interface Docs {
   TrackingEvent: TrackingEventDoc;
   TrackingSource: TrackingSourceDoc;
   Variant: VariantDoc;
+  Automation: AutomationDoc;
+  DailySummary: DailySummaryDoc;
+  ImportRun: ImportDoc;
+  InboxMessage: InboxDoc;
+  Integration: IntegrationDoc;
+  Job: JobDoc;
+  Notification: NotificationDoc;
+  ShopRecord: ShopRecordDoc;
+  SyncRun: SyncRunDoc;
 }
 
 type Fields = Record<string, unknown> & { workspaceId?: never };

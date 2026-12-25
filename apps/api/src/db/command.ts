@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import mongoose, { type ClientSession } from 'mongoose';
 import { HttpError } from '../http/errors';
+import type { AUDITED } from './models';
 import type { WorkspaceScope } from './scope';
 
 const KEY_DAYS = 7;
@@ -21,7 +22,7 @@ export async function transact<T>(run: (tx: ClientSession) => Promise<T>): Promi
 }
 
 /** The unique index fields a failed write ran into. Empty for every other error. */
-function duplicateOf(error: unknown): object {
+export function duplicateOf(error: unknown): object {
   const failure = error as { code?: number; keyPattern?: object } | null;
   return failure?.code === 11000 ? (failure.keyPattern ?? {}) : {};
 }
@@ -110,7 +111,7 @@ export async function audit(
   tx: ClientSession,
   entry: {
     action: string;
-    resourceType: 'order' | 'product' | 'inventory' | 'location' | 'customer' | 'report' | 'source';
+    resourceType: (typeof AUDITED)[number];
     resourceId: unknown;
     summary: string;
   },
