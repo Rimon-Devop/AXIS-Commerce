@@ -62,6 +62,10 @@ const SCREENS = [
   ['reports?type=products', 'Sales by product'],
   ['reports?type=orders', 'Orders'],
   ['reports?type=stores', 'Stores'],
+  ['marketing/events', 'Event stream'],
+  ['marketing/events?hours=168&state=failed', 'Event stream'],
+  ['marketing/funnel', 'Visits by step'],
+  ['marketing/pixels', 'Where events come from'],
 ] as const;
 
 /** Visits every AXIS screen, with one order, one customer and one product opened. */
@@ -196,6 +200,29 @@ test('dialogs hold focus, name their fields and give focus back', async ({ page 
   await check(page);
   await page.keyboard.press('Escape');
   await expect(receive).toBeFocused();
+});
+
+test('the event inspector and source dialogs are accessible', async ({ page }) => {
+  await signIn(page, 'marketing@example.test');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app/tarnwood/marketing/events');
+  const first = region(page, 'Events').getByRole('listitem').getByRole('button').first();
+  await first.click();
+  const inspector = page.getByRole('dialog');
+  await expect(inspector.getByText('What each source got')).toBeVisible();
+  await settled(page);
+  await check(page);
+  await page.keyboard.press('Escape');
+  await expect(inspector).toBeHidden();
+  await expect(first).toBeFocused();
+  await page.goto('/app/tarnwood/marketing/pixels');
+  for (const name of ['Add source', 'Edit Meta simulator', 'Send a test to Meta simulator']) {
+    await page.getByRole('button', { name }).click();
+    await expect(page.getByRole('dialog', { name })).toBeVisible();
+    await check(page);
+    await measure(page);
+    await page.keyboard.press('Escape');
+  }
 });
 
 test('the phone menu traps focus and gives it back', async ({ page }) => {
