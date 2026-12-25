@@ -304,7 +304,7 @@ function Rows({
             <tr key={row.id} className="[&>*]:py-2">
               <th scope="row" className="min-w-48 font-normal">
                 <span className="flex items-center gap-3">
-                  <ProductMark category={row.category} />
+                  <ProductMark category={row.category} image={row.image} />
                   <span>
                     {name(row)}
                     <span className="block text-[12.5px] text-muted">
@@ -338,7 +338,7 @@ function Rows({
         {data.items.map((row) => (
           <li key={row.id} className="border-b border-line px-4 py-3 last:border-0">
             <div className="flex items-start gap-3">
-              <ProductMark category={row.category} />
+              <ProductMark category={row.category} image={row.image} />
               <div className="min-w-0 flex-1">
                 {name(row)}
                 <p className="text-[13px] text-muted">

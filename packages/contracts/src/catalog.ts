@@ -29,6 +29,7 @@ export const productsSchema = z.object({
       id: z.string(),
       title: z.string(),
       category: z.string(),
+      image: z.string().nullable(),
       status,
       variants: count,
       minPriceMinor: minor.nullable(),
@@ -59,6 +60,7 @@ export const productDetailSchema = z.object({
       version,
       sku: z.string(),
       label: z.string().nullable(),
+      image: z.string().nullable(),
       priceMinor: minor,
       status,
       onHand: count,
@@ -74,7 +76,7 @@ export type ProductDetail = z.infer<typeof productDetailSchema>;
 
 const priceMinor = z.int().min(1, 'The price must be above zero.').max(MAX_PRICE_MINOR);
 const label = z.string().trim().max(40).nullable();
-const sku = z
+export const sku = z
   .string()
   .trim()
   .toUpperCase()
@@ -112,6 +114,7 @@ export const variantsSchema = z.object({
       sku: z.string(),
       title: z.string(),
       category: z.string(),
+      image: z.string().nullable(),
       priceMinor: minor,
       currency,
       available: count,

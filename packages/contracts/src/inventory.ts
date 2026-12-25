@@ -58,6 +58,7 @@ export const inventorySchema = z.object({
       product: z.string(),
       variant: z.string().nullable(),
       category: z.string(),
+      image: z.string().nullable(),
       location: z.object({ id: z.string(), name: z.string() }),
       onHand: count,
       reserved: count,

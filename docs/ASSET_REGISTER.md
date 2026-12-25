@@ -9,4 +9,14 @@
 | Sign-in illustration   | Sign-in page             | Drawn in code. Not real data            | Project | Not applicable       |
 | `docs/evidence` images | Documentation            | Captured from the running app           | Project | None                 |
 
-Font licences are served at `/licenses/`. No photographs or generated images are used. Names, orders and customers are invented.
+| `/shop/*.webp`, 40 pictures | Demo shop, product rows | Modelled and rendered for this project, December 2026 | Project | Saved in smaller sizes |
+
+Font licences are served at `/licenses/`. Names, orders and customers are invented.
+
+## Shop pictures
+
+The products do not exist, so nothing could be photographed. Each picture is a 3D model written as a script and rendered with [Blender](https://www.blender.org) 5.2, with materials calculated in the same script. No photograph, stock image, downloaded model or texture was used. They are synthetic, and the shop says that its products are invented.
+
+- `hero.webp` is the scene at the top of the shop. Its alternative text is in `apps/web/src/shop/catalog.tsx`.
+- `<sku>.webp` shows one variant, such as `mug-sand.webp`. Its alternative text is the product and variant name.
+- `-m` and `-s` are smaller versions of the same picture.

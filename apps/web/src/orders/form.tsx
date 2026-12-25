@@ -234,7 +234,7 @@ function OrderForm({
                 }
                 render={(item) => (
                   <span className="flex w-full items-center gap-3">
-                    <ProductMark category={item.category} />
+                    <ProductMark category={item.category} image={item.image} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{item.title}</span>
                       <span className="text-[12.5px] text-muted">{item.sku}</span>

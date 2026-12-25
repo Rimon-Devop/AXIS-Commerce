@@ -197,7 +197,7 @@ function Rows({ rows }: { rows: Row[] }) {
             <tr key={row.id} className="relative hover:bg-canvas/70 [&>*]:py-2">
               <th scope="row">
                 <span className="flex items-center gap-3">
-                  <ProductMark category={row.category} />
+                  <ProductMark category={row.category} image={row.image} />
                   <Link to={`${app}/products/${row.id}`} className={link}>
                     {row.title}
                   </Link>
@@ -219,7 +219,7 @@ function Rows({ rows }: { rows: Row[] }) {
             key={row.id}
             className="relative flex items-center gap-3 border-b border-line px-4 py-3 last:border-0"
           >
-            <ProductMark category={row.category} />
+            <ProductMark category={row.category} image={row.image} />
             <div className="min-w-0 flex-1">
               <p className="flex justify-between gap-3">
                 <Link to={`${app}/products/${row.id}`} className={link}>

@@ -102,6 +102,7 @@ export async function listInventory(
                 product: '$product.title',
                 variant: '$variant.label',
                 category: '$product.category',
+                image: { $ifNull: ['$variant.image', null] },
                 location: { id: { $toString: '$location._id' }, name: '$location.name' },
               },
             },

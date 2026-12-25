@@ -6541,6 +6541,12 @@
                           "category": {
                             "type": "string"
                           },
+                          "image": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "status": {
                             "type": "string",
                             "enum": [
@@ -6594,6 +6600,7 @@
                           "id",
                           "title",
                           "category",
+                          "image",
                           "status",
                           "variants",
                           "minPriceMinor",
@@ -6871,6 +6878,12 @@
                               "null"
                             ]
                           },
+                          "image": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "priceMinor": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -6904,6 +6917,7 @@
                           "version",
                           "sku",
                           "label",
+                          "image",
                           "priceMinor",
                           "status",
                           "onHand",
@@ -7132,6 +7146,12 @@
                               "null"
                             ]
                           },
+                          "image": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "priceMinor": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -7165,6 +7185,7 @@
                           "version",
                           "sku",
                           "label",
+                          "image",
                           "priceMinor",
                           "status",
                           "onHand",
@@ -7429,6 +7450,12 @@
                               "null"
                             ]
                           },
+                          "image": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "priceMinor": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -7462,6 +7489,7 @@
                           "version",
                           "sku",
                           "label",
+                          "image",
                           "priceMinor",
                           "status",
                           "onHand",
@@ -7637,6 +7665,12 @@
                           "category": {
                             "type": "string"
                           },
+                          "image": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "priceMinor": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -7660,6 +7694,7 @@
                           "sku",
                           "title",
                           "category",
+                          "image",
                           "priceMinor",
                           "currency",
                           "available"
@@ -7884,6 +7919,12 @@
                               "null"
                             ]
                           },
+                          "image": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "priceMinor": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -7917,6 +7958,7 @@
                           "version",
                           "sku",
                           "label",
+                          "image",
                           "priceMinor",
                           "status",
                           "onHand",
@@ -8192,6 +8234,12 @@
                               "null"
                             ]
                           },
+                          "image": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "priceMinor": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -8225,6 +8273,7 @@
                           "version",
                           "sku",
                           "label",
+                          "image",
                           "priceMinor",
                           "status",
                           "onHand",
@@ -8500,6 +8549,12 @@
                               "null"
                             ]
                           },
+                          "image": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "priceMinor": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -8533,6 +8588,7 @@
                           "version",
                           "sku",
                           "label",
+                          "image",
                           "priceMinor",
                           "status",
                           "onHand",
@@ -8768,6 +8824,12 @@
                           "category": {
                             "type": "string"
                           },
+                          "image": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "location": {
                             "type": "object",
                             "properties": {
@@ -8822,6 +8884,7 @@
                           "product",
                           "variant",
                           "category",
+                          "image",
                           "location",
                           "onHand",
                           "reserved",
