@@ -1,5 +1,15 @@
-import { Ban, Check, Clock, PackageOpen, TriangleAlert, X, type LucideIcon } from 'lucide-react';
-import type { OrderRow } from '@axis/contracts';
+import {
+  Archive,
+  Ban,
+  Check,
+  Clock,
+  PackageOpen,
+  PencilLine,
+  TriangleAlert,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import type { InventoryRow, OrderRow } from '@axis/contracts';
 
 const TONES = {
   positive: 'bg-positive-tint text-positive',
@@ -40,7 +50,9 @@ const FULFILLMENT: Record<OrderRow['fulfillment'], TagProps> = {
   partiallyFulfilled: { tone: 'info', icon: PackageOpen, children: 'Part fulfilled' },
   fulfilled: { tone: 'positive', icon: Check, children: 'Fulfilled' },
 };
-export function FulfillmentTag({ order }: { order: OrderRow }) {
+/** One tag for lists. Drafts and cancelled orders have nothing to send. */
+export function FulfillmentTag({ order }: { order: Pick<OrderRow, 'status' | 'fulfillment'> }) {
+  if (order.status === 'draft') return <OrderTag value="draft" />;
   if (order.status === 'cancelled') {
     return (
       <Tag tone="neutral" icon={Ban}>
@@ -51,14 +63,23 @@ export function FulfillmentTag({ order }: { order: OrderRow }) {
   return <Tag {...FULFILLMENT[order.fulfillment]} />;
 }
 
-export function StockTag({ state }: { state: 'out' | 'low' }) {
-  return state === 'out' ? (
-    <Tag tone="negative" icon={X}>
-      Out of stock
-    </Tag>
-  ) : (
-    <Tag tone="caution" icon={TriangleAlert}>
-      Low
-    </Tag>
-  );
-}
+const ORDER: Record<OrderRow['status'], TagProps> = {
+  draft: { tone: 'neutral', icon: PencilLine, children: 'Draft' },
+  confirmed: { tone: 'info', icon: Check, children: 'Confirmed' },
+  completed: { tone: 'positive', icon: Check, children: 'Completed' },
+  cancelled: { tone: 'neutral', icon: Ban, children: 'Cancelled' },
+};
+export const OrderTag = ({ value }: { value: OrderRow['status'] }) => <Tag {...ORDER[value]} />;
+
+const STOCK: Record<InventoryRow['state'], TagProps> = {
+  ok: { tone: 'positive', icon: Check, children: 'In stock' },
+  low: { tone: 'caution', icon: TriangleAlert, children: 'Low' },
+  out: { tone: 'negative', icon: X, children: 'Out of stock' },
+};
+export const StockTag = ({ state }: { state: InventoryRow['state'] }) => <Tag {...STOCK[state]} />;
+
+export const ArchivedTag = () => (
+  <Tag tone="neutral" icon={Archive}>
+    Archived
+  </Tag>
+);

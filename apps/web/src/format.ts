@@ -61,3 +61,6 @@ export function dateTime(instant: string, timeZone: string): string {
 
 export const plural = (n: number, one: string, many = `${one}s`) =>
   `${count(n)} ${n === 1 ? one : many}`;
+
+/** +3 or −3, with a real minus sign. */
+export const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${count(Math.abs(n))}`;

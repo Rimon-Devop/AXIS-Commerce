@@ -6,9 +6,10 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
-import type { Ref } from 'react';
+import { Link } from 'react-router';
 import type { Attention, AttentionItem, Channels, LowStock } from '@axis/contracts';
 import { count, money, shortDay } from '../format';
+import { StockLegend, StockLine } from '../ui/stock-line';
 import { StockTag } from '../ui/status';
 import { describeAttention } from './attention-text';
 
@@ -23,16 +24,16 @@ const TONES = { critical: 'text-negative', warning: 'text-caution', info: 'text-
 
 interface AttentionProps {
   attention: Attention;
-  /** Returns what a click should do, or null when there is nothing to open yet. */
-  actionFor: (kind: AttentionItem['kind']) => (() => void) | null;
+  /** Where the problem can be solved, or null when there is no screen for it yet. */
+  linkFor: (kind: AttentionItem['kind']) => string | null;
 }
-export function AttentionList({ attention, actionFor }: AttentionProps) {
+export function AttentionList({ attention, linkFor }: AttentionProps) {
   return (
     <ul>
       {attention.items.map((item) => {
         const { title, detail } = describeAttention(item);
         const Icon = ICONS[item.kind];
-        const action = actionFor(item.kind);
+        const link = linkFor(item.kind);
         const row = (
           <>
             <Icon
@@ -54,10 +55,10 @@ export function AttentionList({ attention, actionFor }: AttentionProps) {
         const layout = 'grid w-full grid-cols-[20px_1fr_auto] gap-2.5 px-4 py-3 text-left sm:px-5';
         return (
           <li key={`${item.kind}-${item.subject ?? ''}`} className="border-t border-line">
-            {action ? (
-              <button type="button" className={`eases ${layout} hover:bg-canvas`} onClick={action}>
+            {link ? (
+              <Link to={link} className={`eases ${layout} hover:bg-canvas`}>
                 {row}
-              </button>
+              </Link>
             ) : (
               <div className={layout}>{row}</div>
             )}
@@ -92,55 +93,12 @@ export function ChannelBars({ data }: { data: Channels }) {
   );
 }
 
-/** Available stock from zero, then reserved, with the reorder point marked. */
-function StockLine({ item, scale }: { item: LowStock['items'][number]; scale: number }) {
-  const width = (value: number) => (value / scale) * 100;
-  return (
-    <svg viewBox="0 0 100 16" preserveAspectRatio="none" className="mt-1.5 h-4 w-full" aria-hidden>
-      <path d="M0 12.5H100" stroke="var(--color-rule)" vectorEffect="non-scaling-stroke" />
-      <rect y="4" width={width(item.available)} height="8" fill="var(--color-series)" />
-      <rect
-        x={width(item.available) + (item.available ? 0.6 : 0)}
-        y="4"
-        width={width(item.reserved)}
-        height="8"
-        fill="var(--color-reserved)"
-      />
-      <path
-        d={`M${width(item.reorderPoint)} 0V16`}
-        stroke="var(--color-ink)"
-        strokeWidth="1.5"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  );
-}
-
-export function LowStockList({
-  stock,
-  listRef,
-}: {
-  stock: LowStock;
-  listRef?: Ref<HTMLUListElement>;
-}) {
+export function LowStockList({ stock }: { stock: LowStock }) {
   const scale = Math.max(...stock.items.map((i) => Math.max(i.onHand, i.reorderPoint))) * 1.15;
   return (
     <>
-      <p className="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-2.5 text-[12.5px] text-muted sm:px-5">
-        <span>
-          <i className="mr-1.5 inline-block size-2 rounded-full bg-series" />
-          Available
-        </span>
-        <span>
-          <i className="mr-1.5 inline-block size-2 rounded-full bg-reserved" />
-          Reserved
-        </span>
-        <span>
-          <i className="mr-1.5 inline-block h-3 w-[1.5px] bg-ink align-[-2px]" />
-          Reorder point
-        </span>
-      </p>
-      <ul ref={listRef}>
+      <StockLegend className="px-4 pb-2.5 sm:px-5" />
+      <ul>
         {stock.items.map((item) => (
           <li
             key={`${item.sku}-${item.location}`}
@@ -159,7 +117,9 @@ export function LowStockList({
               </p>
               <StockTag state={item.state} />
             </div>
-            <StockLine item={item} scale={scale} />
+            <div className="mt-1.5">
+              <StockLine item={item} scale={scale} />
+            </div>
           </li>
         ))}
       </ul>

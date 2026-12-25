@@ -1,98 +1,28 @@
-import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
-import { ChartLine, ChevronDown, Store as StoreIcon, Table } from 'lucide-react';
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
-import { useOutletContext } from 'react-router';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ChartLine, Table } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useOutletContext } from 'react-router';
 import type {
   Attention,
   AttentionItem,
   Channels,
   LowStock,
   Series,
-  Store,
   Summary,
 } from '@axis/contracts';
 import { get } from '../api';
 import { dateTime, dayRange } from '../format';
 import type { ShellContext } from '../shell/shell';
 import { Panel } from '../ui/panel';
-import { Empty, Failed, Loading, Skeleton, SkeletonRows } from '../ui/states';
-import { useFilters, type Queue } from './filters';
+import { Load } from '../ui/load';
+import { StorePicker } from '../ui/filters';
+import { Empty, Loading, Skeleton, SkeletonRows } from '../ui/states';
+import { useFilters } from './filters';
 import { Kpis, KpisSkeleton } from './kpis';
-import { PeriodPicker } from './period-picker';
+import { PeriodPicker } from '../ui/period-picker';
 import { RecentOrders } from './recent-orders';
 import { SalesChart, SalesTable } from './sales-chart';
 import { AttentionList, ChannelBars, LowStockList } from './side-panels';
-
-/** Loading, failed, refreshing and ready states for one part of the page. */
-function Load<T>(props: {
-  query: UseQueryResult<T>;
-  what: string;
-  skeleton: ReactNode;
-  children: (data: T) => ReactNode;
-}) {
-  const { query, what, skeleton, children } = props;
-  if (query.isPending) return skeleton;
-  if (query.data === undefined) {
-    return (
-      <Failed
-        error={query.error ?? new Error('Try again.')}
-        retry={() => void query.refetch()}
-        what={what}
-      />
-    );
-  }
-  return (
-    <div
-      className={`eases flex flex-1 flex-col ${query.isPlaceholderData ? 'opacity-50' : ''}`}
-      aria-busy={query.isPlaceholderData}
-    >
-      {children(query.data)}
-    </div>
-  );
-}
-
-function StorePicker({
-  stores,
-  value,
-  onChange,
-}: {
-  stores: Store[];
-  value: string;
-  onChange: (slug: string) => void;
-}) {
-  return (
-    <div className="relative max-sm:flex-1">
-      <StoreIcon
-        size={15}
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
-      />
-      <select
-        aria-label="Store"
-        className="control w-full appearance-none pr-8 pl-8.5 text-ellipsis"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {stores.map((store) => (
-          <option key={store.slug} value={store.slug}>
-            {store.name}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        size={15}
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
-      />
-    </div>
-  );
-}
-
-function reveal(target: RefObject<HTMLElement | null>) {
-  target.current?.focus({ preventScroll: true });
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  target.current?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
-}
 
 export default function Overview() {
   const { workspace } = useOutletContext<ShellContext>();
@@ -106,8 +36,16 @@ export default function Overview() {
         <h1 className="text-[23px] sm:text-[26px]">Overview</h1>
         <div className="mt-5 max-w-xl rounded-panel border border-line bg-panel">
           <Empty title="Your role does not include the overview">
-            Support agents work from orders and customers, which arrive in later phases. Ask the
-            workspace owner if you need sales figures.
+            {workspace.permissions.includes('orders:read') && (
+              <>
+                You can work from{' '}
+                <Link className="font-medium text-brand-strong underline" to="../orders">
+                  orders
+                </Link>
+                .{' '}
+              </>
+            )}
+            Ask the workspace owner if you need sales figures.
           </Empty>
         </div>
       </>
@@ -142,8 +80,6 @@ function Dashboard({
   const { workspace } = useOutletContext<ShellContext>();
   const { store, from, to, queue } = filters;
   const [asTable, setAsTable] = useState(false);
-  const ordersPanel = useRef<HTMLElement>(null);
-  const stockPanel = useRef<HTMLElement>(null);
   const seesOrders = workspace.permissions.includes('orders:read');
 
   const useDashboard = <T,>(path: string, params: Record<string, string>) =>
@@ -162,14 +98,13 @@ function Dashboard({
   const queries = [summary, series, channels, attention, stock];
   const outdated = queries.filter((query) => query.isError && query.data !== undefined);
 
-  const showQueue = (value: Queue) => () => {
-    update({ queue: value });
-    reveal(ordersPanel);
-  };
-  const actionFor = (kind: AttentionItem['kind']) => {
-    if (kind === 'stock_out' || kind === 'stock_low') return () => reveal(stockPanel);
-    if (kind === 'orders_late' && seesOrders) return showQueue('late');
-    if (kind === 'payment_pending' && seesOrders) return showQueue('unpaid');
+  const seesStock = workspace.permissions.includes('inventory:read');
+  const linkFor = (kind: AttentionItem['kind']) => {
+    const to = (page: string, filter: string) => `../${page}?store=${store.slug}&${filter}`;
+    if (kind === 'stock_out' && seesStock) return to('inventory', 'state=out');
+    if (kind === 'stock_low' && seesStock) return to('inventory', 'state=low');
+    if (kind === 'orders_late' && seesOrders) return to('orders', 'queue=late');
+    if (kind === 'payment_pending' && seesOrders) return to('orders', 'queue=unpaid');
     return null;
   };
 
@@ -200,7 +135,19 @@ function Dashboard({
     </Panel>
   );
   const stockPanelView = (
-    <Panel title="Low stock" panelRef={stockPanel}>
+    <Panel
+      title="Low stock"
+      aside={
+        seesStock && (
+          <Link
+            to={`../inventory?store=${store.slug}`}
+            className="link inline-flex items-center text-[13px] max-sm:min-h-11"
+          >
+            View inventory
+          </Link>
+        )
+      }
+    >
       <Load query={stock} what="stock" skeleton={<SkeletonRows label="Loading stock" rows={4} />}>
         {(data) =>
           data.items.length ? (
@@ -329,7 +276,7 @@ function Dashboard({
           >
             {(data) =>
               data.items.length ? (
-                <AttentionList attention={data} actionFor={actionFor} />
+                <AttentionList attention={data} linkFor={linkFor} />
               ) : (
                 <Empty title="Nothing needs attention">
                   Stock, orders, payments and syncs are all in order.
@@ -347,7 +294,6 @@ function Dashboard({
             store={store}
             queue={queue}
             onQueue={(value) => update({ queue: value })}
-            panelRef={ordersPanel}
           />
           <div className="grid gap-4">
             {channelPanel}

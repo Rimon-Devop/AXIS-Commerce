@@ -2,16 +2,18 @@ import { CalendarDays, ChevronDown } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { addDays, countDays, isDayKey } from '@axis/commerce-domain';
 import { dayRange } from '../format';
-import { Popup } from '../ui/popup';
+import { Popup } from './popup';
 
 interface Props {
-  from: string;
-  to: string;
+  from?: string | undefined;
+  to?: string | undefined;
   today: string;
-  onChange: (from: string, to: string) => void;
+  onChange: (from?: string, to?: string) => void;
+  /** Offers "Any date". Lists have it, figures always need a period. */
+  optional?: boolean;
 }
 
-function PeriodForm({ from, to, today, onChange }: Props) {
+function PeriodForm({ from, to, today, onChange, optional }: Props) {
   const [error, setError] = useState('');
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -36,6 +38,11 @@ function PeriodForm({ from, to, today, onChange }: Props) {
             Last {days} days
           </button>
         ))}
+        {optional && (
+          <button type="button" className="control control-small" onClick={() => onChange()}>
+            Any date
+          </button>
+        )}
       </div>
       <div className="mt-3.5 grid grid-cols-2 gap-2.5">
         <label className="text-[13px] font-medium">
@@ -60,13 +67,13 @@ function PeriodForm({ from, to, today, onChange }: Props) {
 }
 
 export function PeriodPicker(props: Props) {
-  const range = dayRange(props.from, props.to);
+  const range = props.from && props.to ? dayRange(props.from, props.to) : 'Any date';
   return (
     <Popup
       label="Dates"
       triggerLabel={`Dates: ${range}`}
-      triggerClass="control"
-      panelClass="right-0 w-[min(340px,calc(100vw-32px))] p-3.5"
+      triggerClass={`control ${props.optional && props.from ? 'control-set' : ''}`}
+      panelClass={`${props.optional ? 'left-0' : 'right-0'} w-[min(340px,calc(100vw-32px))] p-3.5`}
       trigger={
         <>
           <CalendarDays size={15} aria-hidden />

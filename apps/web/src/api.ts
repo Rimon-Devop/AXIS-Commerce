@@ -8,6 +8,7 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly requestId: string | null = null,
+    readonly fieldErrors: { path: string; message: string }[] = [],
   ) {
     super(message);
   }
@@ -25,17 +26,20 @@ export const queryClient = new QueryClient({
   },
 });
 
-async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+type Method = 'GET' | 'POST' | 'PATCH';
+
+async function call<T>(method: Method, path: string, body?: unknown, key?: string): Promise<T> {
   const session = queryClient.getQueryData<Session | null>(SESSION_KEY);
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
-      ...(method === 'POST'
+      ...(method !== 'GET'
         ? {
             headers: {
               'Content-Type': 'application/json',
               ...(session ? { 'X-CSRF-Token': session.csrfToken } : {}),
+              ...(key ? { 'Idempotency-Key': key } : {}),
             },
             body: JSON.stringify(body ?? {}),
           }
@@ -58,6 +62,7 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Pr
     error?.code ?? 'UNKNOWN',
     error?.message ?? 'The server is not responding properly. Try again shortly.',
     error?.requestId,
+    error?.fieldErrors,
   );
 }
 
@@ -67,6 +72,13 @@ export const get = <T>(path: string, params: Record<string, string | undefined> 
   return call<T>('GET', query ? `${path}?${query}` : path);
 };
 export const post = <T>(path: string, body?: unknown) => call<T>('POST', path, body);
+/** A write inside a workspace. The key makes a repeated request safe. */
+export const command = <T>(
+  method: 'POST' | 'PATCH',
+  path: string,
+  body: unknown,
+  key: string,
+): Promise<T> => call<T>(method, path, body, key);
 
 export async function loadSession(): Promise<Session | null> {
   try {
