@@ -17,8 +17,8 @@ import { findOrder } from './orders';
 import { moveStock } from './stock';
 import { requireNative, requireStore } from './shared';
 
-type Line = { variantId: string; quantity: number };
-interface Basket {
+export type Line = { variantId: string; quantity: number };
+export interface Basket {
   items: Line[];
   discountPercent: number;
 }
@@ -71,7 +71,11 @@ async function priceBasket(
 }
 
 /** Active places holding a variant, in the order stock is taken from them. */
-async function stockPlaces(scope: WorkspaceScope, variants: VariantDoc[], tx?: ClientSession) {
+export async function stockPlaces(
+  scope: WorkspaceScope,
+  variants: VariantDoc[],
+  tx?: ClientSession,
+) {
   const options = tx ? { tx } : {};
   const locations = await scope.find(
     'Location',
@@ -89,7 +93,7 @@ async function stockPlaces(scope: WorkspaceScope, variants: VariantDoc[], tx?: C
     );
 }
 
-const mostAvailable = (places: BalanceDoc[]) =>
+export const mostAvailable = (places: BalanceDoc[]) =>
   Math.max(0, ...places.map((b) => b.onHand - b.reserved));
 
 /** Prices and availability without saving anything. */
@@ -211,6 +215,72 @@ async function requireCustomer(
   return { customerId: customer._id, customerName: customer.displayName };
 }
 
+/**
+ * Saves a new order, manual or from the shop. Both take their number, prices
+ * and stock from here, so there is one set of rules.
+ */
+export async function insertOrder(
+  scope: WorkspaceScope,
+  tx: ClientSession,
+  order: {
+    store: StoreDoc;
+    channel: 'manual' | 'storefront';
+    customer: { customerId: mongoose.Types.ObjectId; customerName: string };
+    basket: Basket;
+    confirm: boolean;
+    /** Refuses the order when the buyer was shown another total. */
+    expectedTotalMinor?: number;
+  },
+): Promise<{ _id: mongoose.Types.ObjectId; currency: Currency; totalMinor: number }> {
+  const { store, confirm } = order;
+  const basket = await priceBasket(scope, store, order.basket, tx);
+  const { totalMinor } = basket.priced;
+  if (order.expectedTotalMinor !== undefined && order.expectedTotalMinor !== totalMinor) {
+    throw new HttpError(
+      409,
+      'PRICES_CHANGED',
+      'The total has changed. Check the new amount and order again.',
+    );
+  }
+  const channel = await scope.findOne('Channel', { storeId: store._id, type: order.channel }, tx);
+  const counter = await scope.update(
+    'Counter',
+    { storeId: store._id },
+    { $inc: { orderNumber: 1 } },
+    tx,
+  );
+  if (!channel || !counter) {
+    throw new HttpError(409, 'NOT_CONFIGURED', 'This store does not take these orders.');
+  }
+  const [orderId] = await scope.insert(
+    'Order',
+    [
+      {
+        storeId: store._id,
+        channelId: channel._id,
+        ...order.customer,
+        orderNo: `${counter.prefix}-${counter.orderNumber}`,
+        status: confirm ? 'confirmed' : 'draft',
+        paymentStatus: 'unpaid',
+        fulfillmentStatus: 'unfulfilled',
+        currency: store.currency,
+        ...orderFields(basket, order.basket.discountPercent),
+        orderedAt: scope.now(),
+      },
+    ],
+    tx,
+  );
+  const _id = orderId as mongoose.Types.ObjectId;
+  if (confirm) await reserveOrder(scope, tx, { _id, storeId: store._id }, basket.lines);
+  await audit(scope, tx, {
+    action: confirm ? 'order.confirmed' : 'order.drafted',
+    resourceType: 'order',
+    resourceId: _id,
+    summary: confirm ? 'Order placed and stock reserved' : 'Draft saved',
+  });
+  return { _id, currency: store.currency as Currency, totalMinor };
+}
+
 export async function createOrder(
   scope: WorkspaceScope,
   key: string,
@@ -219,45 +289,39 @@ export async function createOrder(
   const store = await requireStore(scope, input.store);
   requireNative(store);
   return runOnce(scope, key, 'order.create', input, async (tx) => {
-    const basket = await priceBasket(scope, store, input, tx);
     const customer = await requireCustomer(scope, tx, store, input.customerId);
-    const channel = await scope.findOne('Channel', { storeId: store._id, type: 'manual' }, tx);
-    const counter = await scope.update(
-      'Counter',
-      { storeId: store._id },
-      { $inc: { orderNumber: 1 } },
-      tx,
-    );
-    if (!channel || !counter) {
-      throw new HttpError(409, 'NOT_CONFIGURED', 'This store does not take manual orders.');
-    }
-    const [orderId] = await scope.insert(
-      'Order',
-      [
-        {
-          storeId: store._id,
-          channelId: channel._id,
-          ...customer,
-          orderNo: `${counter.prefix}-${counter.orderNumber}`,
-          status: input.confirm ? 'confirmed' : 'draft',
-          paymentStatus: 'unpaid',
-          fulfillmentStatus: 'unfulfilled',
-          currency: store.currency,
-          ...orderFields(basket, input.discountPercent),
-          orderedAt: scope.now(),
-        },
-      ],
-      tx,
-    );
-    const _id = orderId as mongoose.Types.ObjectId;
-    if (input.confirm) await reserveOrder(scope, tx, { _id, storeId: store._id }, basket.lines);
-    await audit(scope, tx, {
-      action: input.confirm ? 'order.confirmed' : 'order.drafted',
-      resourceType: 'order',
-      resourceId: _id,
-      summary: input.confirm ? 'Order placed and stock reserved' : 'Draft saved',
-    });
-    return _id;
+    const { confirm } = input;
+    const order = { store, channel: 'manual', customer, basket: input, confirm } as const;
+    return (await insertOrder(scope, tx, order))._id;
+  });
+}
+
+/** One simulated payment for the whole order. A unique index refuses a second one. */
+export async function insertPayment(
+  scope: WorkspaceScope,
+  tx: ClientSession,
+  order: { _id: mongoose.Types.ObjectId; currency: string; totalMinor: number },
+): Promise<void> {
+  await scope.insert(
+    'Payment',
+    [
+      {
+        orderId: order._id,
+        mode: 'simulated',
+        state: 'simulatedPaid',
+        currency: order.currency,
+        amountMinor: order.totalMinor,
+        at: scope.now(),
+      },
+    ],
+    tx,
+  );
+  await scope.update('Order', { _id: order._id }, { $set: { paymentStatus: 'simulatedPaid' } }, tx);
+  await audit(scope, tx, {
+    action: 'order.paid',
+    resourceType: 'order',
+    resourceId: order._id,
+    summary: `Simulated payment of ${formatMinor(order.totalMinor, order.currency as Currency)} recorded`,
   });
 }
 
@@ -376,27 +440,8 @@ export async function recordPayment(
 ): Promise<string> {
   return runOnce(scope, key, `order.pay:${id}`, input, async (tx) => {
     const { order } = await takeOrder(scope, tx, id, input.version, 'pay');
-    await scope.insert(
-      'Payment',
-      [
-        {
-          orderId: order._id,
-          mode: 'simulated',
-          state: 'simulatedPaid',
-          currency: order.currency,
-          amountMinor: order.totalMinor,
-          at: scope.now(),
-        },
-      ],
-      tx,
-    );
-    await saveOrder(scope, tx, order, { paymentStatus: 'simulatedPaid' });
-    await audit(scope, tx, {
-      action: 'order.paid',
-      resourceType: 'order',
-      resourceId: order._id,
-      summary: `Simulated payment of ${formatMinor(order.totalMinor, order.currency as Currency)} recorded`,
-    });
+    await saveOrder(scope, tx, order, {});
+    await insertPayment(scope, tx, order);
     return id;
   });
 }
