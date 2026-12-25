@@ -54,9 +54,11 @@ const SCREENS = [
   ['inventory', 'Stock list'],
   ['inventory/movements', 'Movements'],
   ['inventory/locations', 'Location list'],
+  ['fulfillment', 'Orders to pack'],
+  ['customers', 'Customer list'],
 ] as const;
 
-/** Visits every Phase 2 screen, with one order and one product opened. */
+/** Visits every AXIS screen, with one order, one customer and one product opened. */
 async function eachScreen(page: Page, visit: () => Promise<void>) {
   await signIn(page, 'owner@example.test');
   for (const [path, name] of SCREENS) {
@@ -67,6 +69,7 @@ async function eachScreen(page: Page, visit: () => Promise<void>) {
   }
   for (const [path, link, name] of [
     ['orders?q=AX-1248', 'AX-1248', 'Shipments'],
+    ['customers?q=Customer%20039', 'Customer 039', 'History'],
     ['products?q=apron', 'Canvas apron', 'Stock movements'],
   ] as const) {
     await page.goto(`/app/tarnwood/${path}`);
@@ -78,39 +81,82 @@ async function eachScreen(page: Page, visit: () => Promise<void>) {
 }
 
 for (const size of SIZES) {
-  test(`orders, products and inventory fit at ${size.width}`, async ({ page }) => {
+  test(`the working screens fit at ${size.width}`, async ({ page }) => {
     test.slow();
     await page.setViewportSize(size);
     await eachScreen(page, () => check(page));
   });
 }
 
+/** Visits every shop screen, up to a paid order. */
+async function eachShopScreen(page: Page, visit: () => Promise<void>) {
+  const shop = '/shop/tarnwood-home';
+  await page.goto(shop);
+  await expect(page.getByRole('link', { name: 'Stoneware mug' })).toBeVisible();
+  await visit();
+  await page.getByRole('button', { name: 'Choose what' }).click();
+  await visit();
+  await page.getByRole('button', { name: 'Save choices' }).click();
+  await page.goto(`${shop}/products/glazed-serving-bowl`);
+  await page.getByRole('button', { name: 'Add to cart' }).click();
+  await expect(page.getByText(/in your cart/)).toBeVisible();
+  await visit();
+  await page.goto(`${shop}/cart`);
+  await expect(page.getByRole('link', { name: 'Go to checkout' })).toBeVisible();
+  await visit();
+  await page.goto(`${shop}/checkout`);
+  await page.getByText('Decline the payment').click();
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await visit();
+  await page.getByText('Approve the payment').click();
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+  await settled(page);
+  await visit();
+}
+
+for (const size of SIZES) {
+  test(`the shop fits at ${size.width}`, async ({ page }) => {
+    test.slow();
+    await page.setViewportSize(size);
+    await eachShopScreen(page, () => check(page));
+  });
+}
+
+/** Everything that can be tapped is at least 44 pixels high. */
+async function measure(page: Page) {
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll('button, a, select, input')]
+      .filter(
+        (el) => el.checkVisibility() && !el.closest('dt, .sr-only') && !el.matches('.sr-only'),
+      )
+      // Links within text are held to the 24 pixels of WCAG 2.2, which axe checks.
+      .filter((el) => !(el.matches('a') && getComputedStyle(el).display === 'inline'))
+      .filter((el) => !el.matches('li a.link'))
+      .map((el) => {
+        // Some links cover their whole row, and a label belongs to its field.
+        const covers = getComputedStyle(el, '::after').position === 'absolute';
+        return (covers && el.closest('.relative')) || el.closest('label') || el;
+      })
+      .filter((el) => el.getBoundingClientRect().height < 44)
+      .map((el) => el.outerHTML.slice(0, 120)),
+  );
+  expect(small).toEqual([]);
+}
+
 test('touch targets are large enough on phones', async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 390, height: 844 });
-  const measure = async () => {
-    const small = await page.evaluate(() =>
-      [...document.querySelectorAll('button, a, select, input')]
-        .filter(
-          (el) => el.checkVisibility() && !el.closest('dt, .sr-only') && !el.matches('.sr-only'),
-        )
-        // Links within text are held to the 24 pixels of WCAG 2.2, which axe checks.
-        .filter((el) => !(el.matches('a') && getComputedStyle(el).display === 'inline'))
-        .filter((el) => !el.matches('li a.link'))
-        .map((el) => {
-          // Some links cover their whole row.
-          const covers = getComputedStyle(el, '::after').position === 'absolute';
-          return (covers && el.closest('.relative')) || el;
-        })
-        .filter((el) => el.getBoundingClientRect().height < 44)
-        .map((el) => el.outerHTML.slice(0, 120)),
-    );
-    expect(small).toEqual([]);
-  };
-  await eachScreen(page, measure);
+  await eachScreen(page, () => measure(page));
   await page.goto('/app/tarnwood/overview');
   await settled(page);
-  await measure();
+  await measure(page);
+});
+
+test('touch targets in the shop are large enough on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await eachShopScreen(page, () => measure(page));
 });
 
 test('dialogs hold focus, name their fields and give focus back', async ({ page }) => {
