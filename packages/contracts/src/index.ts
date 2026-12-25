@@ -1,32 +1,12 @@
 import { z } from 'zod';
-import {
-  countDays,
-  CURRENCIES,
-  FULFILLMENT_STATUSES,
-  isDayKey,
-  ORDER_STATUSES,
-  PAYMENT_STATUSES,
-  type Currency,
-} from '@axis/commerce-domain';
+import { count, currency, day, instant, minor, rangeChecks, slug } from './common';
 import { PERMISSIONS, ROLES } from './permissions';
 
 export * from './permissions';
-
-export const MAX_RANGE_DAYS = 366;
-
-const slug = z
-  .string()
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-  .max(60);
-const day = z.string().refine(isDayKey, {
-  message: 'Use a real date in YYYY-MM-DD format.',
-  // Range checks below need valid days.
-  abort: true,
-});
-const instant = z.iso.datetime();
-const minor = z.int();
-const count = z.int().nonnegative();
-const currency = z.enum(Object.keys(CURRENCIES) as [Currency, ...Currency[]]);
+export * from './catalog';
+export * from './inventory';
+export * from './orders';
+export { MAX_RANGE_DAYS } from './common';
 
 export const errorSchema = z.object({
   error: z.object({
@@ -80,16 +60,7 @@ export type Store = Workspace['stores'][number];
 
 // Dashboard
 export const storeQuery = z.strictObject({ store: slug });
-export const periodQuery = z
-  .strictObject({ store: slug, from: day, to: day })
-  .refine((q) => countDays(q.from, q.to) >= 1, {
-    path: ['to'],
-    message: 'The end date must not be before the start date.',
-  })
-  .refine((q) => countDays(q.from, q.to) <= MAX_RANGE_DAYS, {
-    path: ['to'],
-    message: `Choose ${MAX_RANGE_DAYS} days or fewer.`,
-  });
+export const periodQuery = rangeChecks(z.strictObject({ store: slug, from: day, to: day }));
 export type PeriodQuery = z.infer<typeof periodQuery>;
 
 const period = z.object({ from: day, to: day });
@@ -171,33 +142,3 @@ export const lowStockSchema = z.object({
   ),
 });
 export type LowStock = z.infer<typeof lowStockSchema>;
-
-// Orders
-export const ORDER_QUEUES = ['open', 'late', 'unpaid'] as const;
-export const ordersQuery = z.strictObject({
-  store: slug,
-  queue: z.enum(ORDER_QUEUES).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(25),
-  cursor: z.string().max(200).optional(),
-});
-export type OrdersQuery = z.infer<typeof ordersQuery>;
-export const ordersSchema = z.object({
-  items: z.array(
-    z.object({
-      id: z.string(),
-      orderNo: z.string(),
-      placedAt: instant,
-      customer: z.string(),
-      channel: z.string(),
-      status: z.enum(ORDER_STATUSES),
-      payment: z.enum(PAYMENT_STATUSES),
-      fulfillment: z.enum(FULFILLMENT_STATUSES),
-      units: count,
-      totalMinor: minor,
-      currency,
-    }),
-  ),
-  nextCursor: z.string().nullable(),
-});
-export type Orders = z.infer<typeof ordersSchema>;
-export type OrderRow = Orders['items'][number];

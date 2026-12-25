@@ -8,17 +8,45 @@ export const ROLES = [
 ] as const;
 export type Role = (typeof ROLES)[number];
 
-export const PERMISSIONS = ['workspace:read', 'overview:read', 'orders:read'] as const;
+export const PERMISSIONS = [
+  'workspace:read',
+  'overview:read',
+  'orders:read',
+  'orders:write',
+  'orders:note',
+  'products:read',
+  'products:write',
+  'inventory:read',
+  'inventory:write',
+  'locations:write',
+] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 /** Only permissions that guard a real endpoint are listed. Later phases extend this table. */
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  owner: ['workspace:read', 'overview:read', 'orders:read'],
-  operations: ['workspace:read', 'overview:read', 'orders:read'],
-  inventory: ['workspace:read', 'overview:read', 'orders:read'],
-  marketing: ['workspace:read', 'overview:read'],
-  support: ['workspace:read', 'orders:read'],
-  viewer: ['workspace:read', 'overview:read', 'orders:read'],
+  owner: PERMISSIONS,
+  operations: [
+    'workspace:read',
+    'overview:read',
+    'orders:read',
+    'orders:write',
+    'orders:note',
+    'products:read',
+    'inventory:read',
+  ],
+  inventory: [
+    'workspace:read',
+    'overview:read',
+    'orders:read',
+    'products:read',
+    'products:write',
+    'inventory:read',
+    'inventory:write',
+    'locations:write',
+  ],
+  marketing: ['workspace:read', 'overview:read', 'products:read'],
+  support: ['workspace:read', 'orders:read', 'orders:note', 'products:read'],
+  viewer: ['workspace:read', 'overview:read', 'orders:read', 'products:read', 'inventory:read'],
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
