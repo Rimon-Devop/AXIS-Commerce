@@ -1,0 +1,59 @@
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { afterAll, beforeAll, inject } from 'vitest';
+import type { Session } from '@axis/contracts';
+import { createApp, type AppOptions } from '../src/app';
+import { loadConfig } from '../src/config';
+import { connect, disconnect } from '../src/db/connect';
+import { buildSeed } from '../src/seed/data';
+import { loadSeed } from '../src/seed/load';
+import { hashPassword } from '../src/services/auth';
+
+export const ORIGIN = 'http://localhost:5173';
+export const PASSWORD = 'correct horse battery';
+
+export const makeApp = (env: NodeJS.ProcessEnv = {}, options: AppOptions = {}) =>
+  createApp(
+    loadConfig({
+      NODE_ENV: 'test',
+      APP_ORIGIN: ORIGIN,
+      MONGODB_URI: inject('mongoUri'),
+      SESSION_SECRET: 'test-secret-that-is-long-enough-000',
+      DEMO_MODE: 'true',
+      ...env,
+    }),
+    { signInLimit: 10_000, ...options },
+  );
+
+/** Each test file gets its own seeded database on the shared replica set. */
+export function useSeededDatabase(): void {
+  beforeAll(async () => {
+    const uri = new URL(inject('mongoUri'));
+    uri.pathname = `/test-${randomUUID().slice(0, 8)}`;
+    await connect(uri.toString());
+    await loadSeed(buildSeed(await hashPassword(PASSWORD)));
+  });
+  afterAll(disconnect);
+}
+
+type App = ReturnType<typeof makeApp>['app'];
+
+export async function signIn(app: App, email: string) {
+  const response = await request(app)
+    .post('/api/v1/auth/login')
+    .set('Origin', ORIGIN)
+    .send({ email, password: PASSWORD })
+    .expect(200);
+  const cookie = (response.headers['set-cookie']?.[0] ?? '').split(';')[0] as string;
+  const session = response.body as Session;
+  return {
+    cookie,
+    session,
+    get: (path: string) => request(app).get(`/api/v1${path}`).set('Cookie', cookie),
+    post: (path: string, headers: Record<string, string> = {}) =>
+      request(app)
+        .post(`/api/v1${path}`)
+        .set({ Cookie: cookie, Origin: ORIGIN, 'X-CSRF-Token': session.csrfToken, ...headers })
+        .type('json'),
+  };
+}
