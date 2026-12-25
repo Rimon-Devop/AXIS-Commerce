@@ -5,9 +5,11 @@ import type { Session } from '@axis/contracts';
 import { createApp, type AppOptions } from '../src/app';
 import { loadConfig } from '../src/config';
 import { connect, disconnect } from '../src/db/connect';
+import { JobModel } from '../src/db/models';
 import { buildSeed } from '../src/seed/data';
 import { loadSeed } from '../src/seed/load';
 import { hashPassword } from '../src/services/auth';
+import { runDue } from '../src/worker/worker';
 
 export const ORIGIN = 'http://localhost:5173';
 export const PASSWORD = 'correct horse battery';
@@ -28,6 +30,8 @@ export const makeApp = (env: NodeJS.ProcessEnv = {}, options: AppOptions = {}) =
       checkoutLimit: 10_000,
       exportLimit: 10_000,
       eventLimit: 10_000,
+      webhookLimit: 10_000,
+      importLimit: 10_000,
       requestLimit: 100_000,
       ...options,
     },
@@ -83,4 +87,10 @@ function user(app: App, response: request.Response) {
     post: write('post'),
     patch: write('patch'),
   };
+}
+
+/** Does everything that waits, as if every planned delay had already passed. */
+export async function work(options: { retries?: boolean } = {}): Promise<void> {
+  if (options.retries) await JobModel.updateMany({ state: 'retrying' }, { dueAt: new Date(0) });
+  await runDue();
 }

@@ -4,9 +4,13 @@ import { ROLE_PERMISSIONS, type Permission, type Role } from '@axis/contracts';
 import {
   Customer,
   EventDelivery,
+  ImportRun,
+  Integration,
   InventoryBalance,
+  JobModel,
   Location,
   Membership,
+  Notification,
   Order,
   Product,
   StoreModel,
@@ -31,7 +35,11 @@ type Resource =
   | 'customer'
   | 'source'
   | 'event'
-  | 'delivery';
+  | 'delivery'
+  | 'integration'
+  | 'job'
+  | 'notification'
+  | 'import';
 /** Every workspace route: which query it needs and what its `:id` or its source refers to. */
 const ROUTES: Record<string, { store?: string; source?: string; id?: Resource }> = {
   'get ': {},
@@ -91,6 +99,25 @@ const ROUTES: Record<string, { store?: string; source?: string; id?: Resource }>
   'get /locations': {},
   'post /locations': {},
   'patch /locations/:id': { id: 'location' },
+  'get /integrations': {},
+  'get /integrations/:id': { id: 'integration' },
+  'patch /integrations/:id': { id: 'integration' },
+  'post /integrations/:id/test': { id: 'integration' },
+  'post /integrations/:id/sync': { id: 'integration' },
+  'post /integrations/:id/scenarios': { id: 'integration' },
+  'get /activity': {},
+  'get /activity/:id': { id: 'job' },
+  'post /activity/:id/retry': { id: 'job' },
+  'post /activity/:id/close': { id: 'job' },
+  'get /notifications': {},
+  'post /notifications/:id/read': { id: 'notification' },
+  'get /automations': {},
+  'patch /automations': {},
+  'get /imports': { store: '' },
+  'post /imports': { store: 'name=orders.csv' },
+  'get /imports/:id': { id: 'import' },
+  'post /imports/:id/check': { id: 'import' },
+  'post /imports/:id/commit': { id: 'import' },
 };
 const PREFIX = '/workspaces/:workspaceSlug';
 const workspaceRoutes = routes
@@ -138,6 +165,29 @@ beforeAll(async () => {
         delivery,
       }).map(([name, row]) => [name, String((row as { _id: unknown } | null)?._id)]),
     );
+    // The seed connects one workspace only, so each gets its own rows here.
+    const at = new Date();
+    const about = { ...own, at, title: 'Test' };
+    const target = { kind: 'job', id: '1' } as const;
+    const file = { ...own, storeId, file: 'orders.csv', startedBy: 'Test', at };
+    const added = {
+      integration: await Integration.create({
+        ...{ ...own, storeId, provider: 'woocommerce', mode: 'simulated', name: 'Test' },
+        ...{ ref: slug.padEnd(24, '0'), orderPrefix: 'T' },
+      }),
+      job: await JobModel.create({
+        ...{ ...about, type: 'summary', key: 'summary:2026-01-01', correlationId: 'test' },
+        ...{ state: 'failed', limit: 4 },
+      }),
+      notification: await Notification.create({
+        ...{ ...about, key: 'test', severity: 'info', body: 'Test' },
+        ...{ audience: 'workspace:read', target },
+      }),
+      import: await ImportRun.create({ ...file, headers: ['a', 'b'], rowCount: 1 }),
+    };
+    for (const [name, row] of Object.entries(added)) {
+      ids[workspace][name as Resource] = String(row._id);
+    }
   }
 });
 
@@ -279,6 +329,21 @@ it('refuses writes to records of another workspace, with valid input', async () 
     .post('/workspaces/tarnwood/pixel-configs')
     .send({ store: 'northgate-supply', provider: 'firstParty', name: 'Taken', ...rules })
     .expect(404);
+  const integration = `/workspaces/tarnwood/integrations/${other.integration}`;
+  const connection = { version: 0, state: 'paused', answer: 'accept', everyMinutes: 0 };
+  await user.patch(integration).send(connection).expect(404);
+  await user.post(`${integration}/sync`).send({ version: 0 }).expect(404);
+  await user.post(`${integration}/test`).send({ version: 0 }).expect(404);
+  await user.post(`${integration}/scenarios`).send({ scenario: 'newOrder' }).expect(404);
+  const job = `/workspaces/tarnwood/activity/${other.job}`;
+  await user.post(`${job}/retry`).send({ tries: 0 }).expect(404);
+  await user.post(`${job}/close`).send({ tries: 0 }).expect(404);
+  const notification = `/workspaces/tarnwood/notifications/${other.notification}`;
+  await user.post(`${notification}/read`).send({ read: true }).expect(404);
+  const file = `/workspaces/tarnwood/imports/${other.import}`;
+  const mapping = { order: 0, email: 1, sku: 2, quantity: 3 };
+  await user.post(`${file}/check`).send({ version: 0, mapping }).expect(404);
+  await user.post(`${file}/commit`).send({ version: 0 }).expect(404);
   // Foreign records nested in the input of our own records.
   const mine = {
     store: 'tarnwood-home',
