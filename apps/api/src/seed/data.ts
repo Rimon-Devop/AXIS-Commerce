@@ -2,10 +2,11 @@ import { createHash } from 'node:crypto';
 import mongoose, { type Types } from 'mongoose';
 import { allocateDiscount, applyBasisPoints, sumMinor, type Currency } from '@axis/commerce-domain';
 import type { Role } from '@axis/contracts';
-import { DEMO_EMAIL } from '../services/auth';
+
 import { DHAKA_CATALOG, HOME_CATALOG, NORTHGATE_CATALOG, type CatalogEntry } from './catalog';
 import { buildLedger, type Ledger, type Person, type Row } from './ledger';
 
+export const DEMO_EMAIL = 'demo-viewer@example.test';
 /** Monday 30 November 2026, 17:00 in New York. Everything is relative to this moment. */
 export const REFERENCE_AT = new Date('2026-11-30T22:00:00.000Z');
 const HOUR = 3_600_000;
@@ -48,6 +49,7 @@ interface StorePlan {
   shippingMinor: number;
   customers: number;
   lastSyncAt: Date | null;
+  shopOpen: boolean;
 }
 interface WorkspacePlan {
   slug: string;
@@ -87,6 +89,7 @@ const PLANS: WorkspacePlan[] = [
         shippingMinor: 600,
         customers: 70,
         lastSyncAt: null,
+        shopOpen: true,
       },
       {
         slug: 'tarnwood-dhaka',
@@ -103,6 +106,7 @@ const PLANS: WorkspacePlan[] = [
         shippingMinor: 12_000,
         customers: 24,
         lastSyncAt: new Date('2026-11-27T04:10:00.000Z'),
+        shopOpen: false,
       },
     ],
   },
@@ -128,6 +132,7 @@ const PLANS: WorkspacePlan[] = [
         shippingMinor: 500,
         customers: 8,
         lastSyncAt: null,
+        shopOpen: false,
       },
     ],
   },
@@ -151,6 +156,13 @@ export const SEED_USERS: { email: string; name: string; workspace: string; role:
     workspace: 'northgate',
     role: 'owner',
   },
+];
+
+/** Which customers carry a tag: one in so many, always the same ones. */
+const TAGS: [tag: string, every: number][] = [
+  ['gift buyer', 9],
+  ['newsletter', 4],
+  ['trade', 13],
 ];
 
 export type SeedOrder = ReturnType<typeof buildOrders>[number];
@@ -271,208 +283,240 @@ function buildOrders(
   });
 }
 
-/** Builds the whole dataset in memory. No clock, no network, no true randomness. */
-export function buildSeed(passwordHash: string): SeedData {
-  const data: SeedData = {
-    users: [],
-    workspaces: [],
-    memberships: [],
-    stores: [],
-    channels: [],
-    locations: [],
-    products: [],
-    variants: [],
-    balances: [],
-    customers: [],
-    orders: [],
-    movements: [],
-    reservations: [],
-    fulfillments: [],
-    payments: [],
-    audits: [],
-    notes: [],
-    counters: [],
+const emptySeed = (): SeedData => ({
+  users: [],
+  workspaces: [],
+  memberships: [],
+  stores: [],
+  channels: [],
+  locations: [],
+  products: [],
+  variants: [],
+  balances: [],
+  customers: [],
+  orders: [],
+  movements: [],
+  reservations: [],
+  fulfillments: [],
+  payments: [],
+  audits: [],
+  notes: [],
+  counters: [],
+});
+
+/** Adds one workspace. The key decides every ID, so a copy shares none with its original. */
+function addWorkspace(
+  data: SeedData,
+  plan: WorkspacePlan,
+  key: string,
+  copy: { demoCopy: true; expiresAt: Date } | null = null,
+): Types.ObjectId {
+  const workspaceId = oid(`workspace:${key}`);
+  data.workspaces.push({
+    _id: workspaceId,
+    slug: plan.slug,
+    name: plan.name,
+    demo: true,
+    referenceAt: REFERENCE_AT,
+    ...copy,
+  });
+  const locations = plan.locations.map((l, priority) => ({
+    _id: oid(`${key}:location:${l.code}`),
+    workspaceId,
+    ...l,
+    priority,
+  }));
+  data.locations.push(...locations);
+
+  const person = (...roles: Role[]): Person => {
+    const user = SEED_USERS.find((u) => u.workspace === plan.slug && roles.includes(u.role));
+    if (!user) throw new Error(`No seed user for ${plan.slug}`);
+    return { _id: oid(`user:${user.email}`), name: user.name };
   };
+  const [operations, stockkeeper] =
+    plan.slug === 'tarnwood'
+      ? [person('operations'), person('inventory')]
+      : [person('owner'), person('owner')];
 
-  for (const plan of PLANS) {
-    const workspaceId = oid(`workspace:${plan.slug}`);
-    data.workspaces.push({
-      _id: workspaceId,
-      slug: plan.slug,
-      name: plan.name,
-      demo: true,
-      referenceAt: REFERENCE_AT,
-    });
-    const locations = plan.locations.map((l, priority) => ({
-      _id: oid(`${plan.slug}:location:${l.code}`),
+  plan.stores.forEach((store, position) => {
+    const storeId = oid(`${key}:store:${store.slug}`);
+    const storeKey = storeId.toHexString();
+    const { slug, name, type, currency, timezone, lastSyncAt, shopOpen } = store;
+    data.stores.push({
+      _id: storeId,
       workspaceId,
-      ...l,
-      priority,
-    }));
-    data.locations.push(...locations);
-
-    const person = (...roles: Role[]): Person => {
-      const user = SEED_USERS.find((u) => u.workspace === plan.slug && roles.includes(u.role));
-      if (!user) throw new Error(`No seed user for ${plan.slug}`);
-      return { _id: oid(`user:${user.email}`), name: user.name };
-    };
-    const [operations, stockkeeper] =
-      plan.slug === 'tarnwood'
-        ? [person('operations'), person('inventory')]
-        : [person('owner'), person('owner')];
-
-    plan.stores.forEach((store, position) => {
-      const storeId = oid(`${plan.slug}:store:${store.slug}`);
-      const storeKey = storeId.toHexString();
-      const { slug, name, type, currency, timezone, lastSyncAt } = store;
-      data.stores.push({
-        _id: storeId,
-        workspaceId,
-        slug,
-        name,
-        type,
-        currency,
-        timezone,
-        lastSyncAt,
-        position,
-        shippingMinor: store.shippingMinor,
-        taxBasisPoints: TAX_BASIS_POINTS,
-      });
-      for (const channel of store.channels) {
-        data.channels.push({
-          _id: oid(`${storeKey}:channel:${channel.type}`),
-          workspaceId,
-          storeId,
-          type: channel.type,
-          name: channel.name,
-        });
-      }
-
-      const variants: SeedVariant[] = [];
-      for (const entry of store.catalog) {
-        const productId = oid(`${storeKey}:product:${entry.sku}`);
-        data.products.push({
-          _id: productId,
-          workspaceId,
-          storeId,
-          slug: entry.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-          title: entry.title,
-          category: entry.category,
-        });
-        for (const label of entry.variants ?? [null]) {
-          const sku = label ? `${entry.sku}-${label.toUpperCase()}` : `${entry.sku}-STD`;
-          const variant = {
-            _id: oid(`${storeKey}:variant:${sku}`),
-            sku,
-            label,
-            priceMinor: label === 'Large' ? entry.price + 1200 : entry.price,
-          };
-          variants.push({ ...variant, title: entry.title });
-          data.variants.push({ ...variant, workspaceId, storeId, productId, currency });
-        }
-      }
-
-      const customers = Array.from({ length: store.customers }, (_, i) => {
-        const label = String(i + 1).padStart(3, '0');
-        return {
-          _id: oid(`${storeKey}:customer:${label}`),
-          workspaceId,
-          storeId,
-          displayName: `Customer ${label}`,
-          emailNormalized: `customer-${label}@${store.slug}.example.test`,
-        };
-      });
-      data.customers.push(...customers);
-      const orders = buildOrders(
-        store,
-        { workspaceId, storeId },
-        variants,
-        customers,
-        plan.seed + position,
-      );
-      data.orders.push(...orders);
-
-      // Reserved stock is exactly what open orders still wait for.
-      const waiting = new Map<string, number>();
-      for (const order of orders) {
-        if (order.status !== 'confirmed') continue;
-        for (const item of order.items) {
-          const key = item.variantId.toHexString();
-          waiting.set(key, (waiting.get(key) ?? 0) + item.quantity - item.fulfilledQuantity);
-        }
-      }
-      const rng = random(plan.seed + position + 1000);
-      const balances = variants.map((variant, i) => {
-        const location =
-          store.type === 'imported'
-            ? locations.at(-1)
-            : locations[locations.length > 2 && i % 4 === 3 ? 1 : 0];
-        const reserved = waiting.get(variant._id.toHexString()) ?? 0;
-        const reorderPoint = rng.pick([6, 8, 10, 12, 15]);
-        // A few fixed problems, so alerts are predictable. The rest is healthy.
-        const available =
-          i === 3 ? 0 : i % 9 === 5 ? rng.int(1, reorderPoint) : reorderPoint + rng.int(4, 50);
-        return {
-          _id: oid(`${storeKey}:balance:${variant.sku}`),
-          workspaceId,
-          storeId,
-          variantId: variant._id,
-          locationId: (location as (typeof locations)[number])._id,
-          onHand: reserved + available,
-          reserved,
-          reorderPoint,
-          lowSince:
-            available <= reorderPoint
-              ? new Date(REFERENCE_AT.getTime() - rng.int(20, 300) * HOUR)
-              : null,
-        };
-      });
-      data.balances.push(...balances);
-
-      const ledger = buildLedger({
+      slug,
+      name,
+      type,
+      currency,
+      timezone,
+      lastSyncAt,
+      shopOpen,
+      position,
+      shippingMinor: store.shippingMinor,
+      taxBasisPoints: TAX_BASIS_POINTS,
+    });
+    for (const channel of store.channels) {
+      data.channels.push({
+        _id: oid(`${storeKey}:channel:${channel.type}`),
         workspaceId,
         storeId,
-        imported: store.type === 'imported',
-        manualChannelId: oid(`${storeKey}:channel:manual`),
-        startedAt: new Date(REFERENCE_AT.getTime() - (store.days + 2) * DAY),
-        endedAt: store.lastSyncAt ?? REFERENCE_AT,
-        orders,
-        balances,
-        products: data.products.filter((product) => product.storeId === storeId),
-        operations,
-        stockkeeper,
-        oid,
-        int: random(plan.seed + position + 2000).int,
+        type: channel.type,
+        name: channel.name,
       });
-      data.movements.push(...ledger.movements);
-      data.reservations.push(...ledger.reservations);
-      data.fulfillments.push(...ledger.fulfillments);
-      data.payments.push(...ledger.payments);
-      data.audits.push(...ledger.audits);
-      if (store.type === 'native') {
-        data.counters.push({
-          _id: oid(`${storeKey}:counter`),
+    }
+
+    const variants: SeedVariant[] = [];
+    for (const entry of store.catalog) {
+      const productId = oid(`${storeKey}:product:${entry.sku}`);
+      data.products.push({
+        _id: productId,
+        workspaceId,
+        storeId,
+        slug: entry.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        title: entry.title,
+        category: entry.category,
+        description: entry.description ?? '',
+      });
+      for (const label of entry.variants ?? [null]) {
+        const sku = label ? `${entry.sku}-${label.toUpperCase()}` : `${entry.sku}-STD`;
+        const variant = {
+          _id: oid(`${storeKey}:variant:${sku}`),
+          sku,
+          label,
+          priceMinor: label === 'Large' ? entry.price + 1200 : entry.price,
+        };
+        variants.push({ ...variant, title: entry.title });
+        data.variants.push({
+          ...variant,
           workspaceId,
           storeId,
-          prefix: store.prefix,
-          orderNumber: 1000 + orders.length,
+          productId,
+          currency,
+          image: entry.description ? `/shop/${sku.toLowerCase()}.webp` : null,
         });
       }
-      const waitingLongest = orders.find((order) => order.status === 'confirmed');
-      if (waitingLongest) {
-        data.notes.push({
-          _id: oid(`note:${String(waitingLongest._id)}`),
-          workspaceId,
-          orderId: waitingLongest._id,
-          body: 'Customer asked for everything in one parcel. Hold until the shelf is restocked.',
-          authorId: operations._id,
-          authorName: operations.name,
-          at: new Date(waitingLongest.orderedAt.getTime() + 3 * HOUR),
-        });
-      }
-    });
-  }
+    }
 
+    const customers = Array.from({ length: store.customers }, (_, i) => {
+      const label = String(i + 1).padStart(3, '0');
+      return {
+        _id: oid(`${storeKey}:customer:${label}`),
+        workspaceId,
+        storeId,
+        displayName: `Customer ${label}`,
+        emailNormalized: `customer-${label}@${store.slug}.example.test`,
+        tags: TAGS.filter(([, every]) => i % every === 2).map(([tag]) => tag),
+      };
+    });
+    data.customers.push(...customers);
+    const orders = buildOrders(
+      store,
+      { workspaceId, storeId },
+      variants,
+      customers,
+      plan.seed + position,
+    );
+    data.orders.push(...orders);
+
+    // Reserved stock is exactly what open orders still wait for.
+    const waiting = new Map<string, number>();
+    for (const order of orders) {
+      if (order.status !== 'confirmed') continue;
+      for (const item of order.items) {
+        const id = item.variantId.toHexString();
+        waiting.set(id, (waiting.get(id) ?? 0) + item.quantity - item.fulfilledQuantity);
+      }
+    }
+    const rng = random(plan.seed + position + 1000);
+    const balances = variants.map((variant, i) => {
+      const location =
+        store.type === 'imported'
+          ? locations.at(-1)
+          : locations[locations.length > 2 && i % 4 === 3 ? 1 : 0];
+      const reserved = waiting.get(variant._id.toHexString()) ?? 0;
+      const reorderPoint = rng.pick([6, 8, 10, 12, 15]);
+      // A few fixed problems, so alerts are predictable. The rest is healthy.
+      const available =
+        i === 3 ? 0 : i % 9 === 5 ? rng.int(1, reorderPoint) : reorderPoint + rng.int(4, 50);
+      return {
+        _id: oid(`${storeKey}:balance:${variant.sku}`),
+        workspaceId,
+        storeId,
+        variantId: variant._id,
+        locationId: (location as (typeof locations)[number])._id,
+        onHand: reserved + available,
+        reserved,
+        reorderPoint,
+        lowSince:
+          available <= reorderPoint
+            ? new Date(REFERENCE_AT.getTime() - rng.int(20, 300) * HOUR)
+            : null,
+      };
+    });
+    data.balances.push(...balances);
+
+    const ledger = buildLedger({
+      workspaceId,
+      storeId,
+      imported: store.type === 'imported',
+      manualChannelId: oid(`${storeKey}:channel:manual`),
+      startedAt: new Date(REFERENCE_AT.getTime() - (store.days + 2) * DAY),
+      endedAt: store.lastSyncAt ?? REFERENCE_AT,
+      orders,
+      balances,
+      products: data.products.filter((product) => product.storeId === storeId),
+      operations,
+      stockkeeper,
+      oid,
+      int: random(plan.seed + position + 2000).int,
+    });
+    data.movements.push(...ledger.movements);
+    data.reservations.push(...ledger.reservations);
+    data.fulfillments.push(...ledger.fulfillments);
+    data.payments.push(...ledger.payments);
+    data.audits.push(...ledger.audits);
+    if (store.type === 'native') {
+      data.counters.push({
+        _id: oid(`${storeKey}:counter`),
+        workspaceId,
+        storeId,
+        prefix: store.prefix,
+        orderNumber: 1000 + orders.length,
+      });
+    }
+    const waitingLongest = orders.find((order) => order.status === 'confirmed');
+    if (waitingLongest) {
+      data.notes.push({
+        _id: oid(`note:${String(waitingLongest._id)}`),
+        workspaceId,
+        orderId: waitingLongest._id,
+        body: 'Customer asked for everything in one parcel. Hold until the shelf is restocked.',
+        authorId: operations._id,
+        authorName: operations.name,
+        at: new Date(waitingLongest.orderedAt.getTime() + 3 * HOUR),
+      });
+    }
+    const trade = customers.find((customer) => customer.tags.includes('trade'));
+    if (trade) {
+      data.notes.push({
+        _id: oid(`note:${String(trade._id)}`),
+        workspaceId,
+        customerId: trade._id,
+        body: 'Orders for a small guest house. Prefers one delivery at the start of the month.',
+        authorId: operations._id,
+        authorName: operations.name,
+        at: new Date(REFERENCE_AT.getTime() - 9 * DAY),
+      });
+    }
+  });
+  return workspaceId;
+}
+
+/** Builds the whole dataset in memory. No clock, no network, no true randomness. */
+export function buildSeed(passwordHash: string): SeedData {
+  const data = emptySeed();
+  for (const plan of PLANS) addWorkspace(data, plan, plan.slug);
   for (const user of SEED_USERS) {
     const userId = oid(`user:${user.email}`);
     data.users.push({
@@ -488,5 +532,21 @@ export function buildSeed(passwordHash: string): SeedData {
       role: user.role,
     });
   }
+  return data;
+}
+
+/** A private copy of the showcase workspace with one owner, who has no password. */
+export function buildDemoCopy(key: string, expiresAt: Date): SeedData {
+  const data = emptySeed();
+  const plan = PLANS[0] as WorkspacePlan;
+  const workspaceId = addWorkspace(data, plan, key, { demoCopy: true, expiresAt });
+  const userId = oid(`user:${key}`);
+  data.users.push({
+    _id: userId,
+    emailNormalized: `visitor-${key}@demo.example.test`,
+    displayName: 'Demo visitor',
+    passwordHash: null,
+  });
+  data.memberships.push({ _id: oid(`membership:${key}`), workspaceId, userId, role: 'owner' });
   return data;
 }

@@ -14,6 +14,7 @@ import {
   Order,
   Payment,
   Product,
+  Receipt,
   Reservation,
   StoreModel,
   Variant,
@@ -30,13 +31,15 @@ import {
   type OrderDoc,
   type PaymentDoc,
   type ProductDoc,
+  type ReceiptDoc,
   type ReservationDoc,
   type StoreDoc,
   type VariantDoc,
   type WorkspaceDoc,
 } from './models';
 
-const TENANT_MODELS = {
+/** Everything that belongs to one workspace. */
+export const TENANT_MODELS = {
   AuditLog,
   Channel,
   Command,
@@ -50,6 +53,7 @@ const TENANT_MODELS = {
   Order,
   Payment,
   Product,
+  Receipt,
   Reservation,
   Store: StoreModel,
   Variant,
@@ -70,6 +74,7 @@ interface Docs {
   Order: OrderDoc;
   Payment: PaymentDoc;
   Product: ProductDoc;
+  Receipt: ReceiptDoc;
   Reservation: ReservationDoc;
   Store: StoreDoc;
   Variant: VariantDoc;
@@ -84,7 +89,8 @@ type AnyModel = Model<Record<string, unknown>>;
 const modelFor = (name: TenantModel) => TENANT_MODELS[name] as unknown as AnyModel;
 
 export interface Actor {
-  id: string;
+  /** Null for the public shop, which acts for nobody in the workspace. */
+  id: string | null;
   name: string;
   requestId: string;
 }
@@ -184,13 +190,18 @@ export class WorkspaceScope {
   }
 
   /** Joins every document that points back to this one, inside the workspace. */
-  joinMany(name: TenantModel, foreignField: string, as: string): PipelineStage.Lookup {
+  joinMany(
+    name: TenantModel,
+    foreignField: string,
+    as: string,
+    match: Fields = {},
+  ): PipelineStage.Lookup {
     return {
       $lookup: {
         from: TENANT_MODELS[name].collection.name,
         localField: '_id',
         foreignField,
-        pipeline: [{ $match: { workspaceId: this.workspaceId } }],
+        pipeline: [{ $match: { ...match, workspaceId: this.workspaceId } }],
         as,
       },
     };

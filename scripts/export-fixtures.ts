@@ -11,6 +11,7 @@ writeFileSync(
     stores: seed.stores,
     channels: seed.channels,
     balances: seed.balances,
+    customers: seed.customers,
     orders: seed.orders,
     movements: seed.movements,
     reservations: seed.reservations,

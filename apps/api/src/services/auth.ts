@@ -6,9 +6,9 @@ import type { Config } from '../config';
 import { Membership, SessionModel, User, WorkspaceModel, type WorkspaceDoc } from '../db/models';
 import { WorkspaceScope } from '../db/scope';
 import { HttpError, notFound } from '../http/errors';
+import { DEMO_EMAIL } from '../seed/data';
 
 const SESSION_HOURS = 12;
-export const DEMO_EMAIL = 'demo-viewer@example.test';
 
 /** Argon2id with OWASP's recommended minimum cost. */
 export const hashPassword = (password: string) =>

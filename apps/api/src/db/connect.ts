@@ -12,8 +12,9 @@ export async function connect(uri: string): Promise<void> {
   }
 }
 
+/** The schemas are the only source of indexes. One that is no longer declared is dropped. */
 export async function createIndexes(): Promise<void> {
-  await Promise.all(Object.values(mongoose.models).map((model) => model.createIndexes()));
+  await Promise.all(Object.values(mongoose.models).map((model) => model.syncIndexes()));
 }
 
 export async function ping(): Promise<boolean> {

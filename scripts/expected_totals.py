@@ -92,6 +92,25 @@ for store in raw["stores"]:
         assert open_units[place] == reserved, balance["_id"]
     assert not ledger, "movements without a balance"
 
+    # Every sale belongs to exactly one customer of the same store.
+    people = {c["_id"]: [c["displayName"], 0, 0] for c in raw["customers"] if c["storeId"] == store["_id"]}
+    for order in orders:
+        person = people[order["customerId"]]
+        if order["status"] in ("confirmed", "completed"):
+            person[1] += 1
+            person[2] += sum(i["unitPriceMinor"] * i["quantity"] - i["discountMinor"] for i in order["items"])
+    ranked = sorted(people.values(), key=lambda p: (-p[2], p[0]))
+    customers = {
+        "total": len(people),
+        "netSalesMinor": sum(p[2] for p in ranked),
+        "segments": {
+            "none": sum(1 for p in ranked if p[1] == 0),
+            "first": sum(1 for p in ranked if p[1] == 1),
+            "returning": sum(1 for p in ranked if p[1] > 1),
+        },
+        "top": [{"name": n, "orderCount": c, "netSalesMinor": v} for n, c, v in ranked[:3]],
+    }
+
     left = [(b["onHand"] - b["reserved"], b["reorderPoint"]) for b in balances]
     result["stores"][store["slug"]] = {
         "currency": store["currency"],
@@ -107,6 +126,7 @@ for store in raw["stores"]:
         ),
         "stockOut": sum(1 for a, _ in left if a <= 0),
         "stockLow": sum(1 for a, point in left if 0 < a <= point),
+        "customers": customers,
         "lastOrders": [
             o["orderNo"] for o in sorted(orders, key=lambda o: o["orderedAt"], reverse=True)[:3]
         ],

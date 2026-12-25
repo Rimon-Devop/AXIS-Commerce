@@ -296,6 +296,32 @@
       "unpaid": 3,
       "stockOut": 1,
       "stockLow": 4,
+      "customers": {
+        "total": 70,
+        "netSalesMinor": 2451960,
+        "segments": {
+          "none": 0,
+          "first": 6,
+          "returning": 64
+        },
+        "top": [
+          {
+            "name": "Customer 039",
+            "orderCount": 7,
+            "netSalesMinor": 89780
+          },
+          {
+            "name": "Customer 059",
+            "orderCount": 5,
+            "netSalesMinor": 85610
+          },
+          {
+            "name": "Customer 041",
+            "orderCount": 4,
+            "netSalesMinor": 77180
+          }
+        ]
+      },
       "lastOrders": [
         "AX-1250",
         "AX-1249",
@@ -500,6 +526,32 @@
       "unpaid": 0,
       "stockOut": 1,
       "stockLow": 1,
+      "customers": {
+        "total": 24,
+        "netSalesMinor": 12619300,
+        "segments": {
+          "none": 4,
+          "first": 7,
+          "returning": 13
+        },
+        "top": [
+          {
+            "name": "Customer 015",
+            "orderCount": 8,
+            "netSalesMinor": 1899250
+          },
+          {
+            "name": "Customer 020",
+            "orderCount": 5,
+            "netSalesMinor": 1308700
+          },
+          {
+            "name": "Customer 004",
+            "orderCount": 5,
+            "netSalesMinor": 1161000
+          }
+        ]
+      },
       "lastOrders": [
         "DH-1056",
         "DH-1055",
@@ -574,6 +626,32 @@
       "unpaid": 0,
       "stockOut": 1,
       "stockLow": 0,
+      "customers": {
+        "total": 8,
+        "netSalesMinor": 109565,
+        "segments": {
+          "none": 3,
+          "first": 3,
+          "returning": 2
+        },
+        "top": [
+          {
+            "name": "Customer 006",
+            "orderCount": 3,
+            "netSalesMinor": 47825
+          },
+          {
+            "name": "Customer 002",
+            "orderCount": 3,
+            "netSalesMinor": 22090
+          },
+          {
+            "name": "Customer 003",
+            "orderCount": 1,
+            "netSalesMinor": 19300
+          }
+        ]
+      },
       "lastOrders": [
         "NG-1011",
         "NG-1010",

@@ -15,6 +15,7 @@ import {
   Order,
   Payment,
   Product,
+  Receipt,
   Reservation,
   SessionModel,
   StoreModel,
@@ -49,14 +50,20 @@ const MODELS: Record<keyof SeedData, unknown> = {
 export async function loadSeed(data: SeedData): Promise<Record<string, number>> {
   await SessionModel.deleteMany({});
   await Command.deleteMany({});
+  await Receipt.deleteMany({});
+  for (const model of Object.values(MODELS) as Model<unknown>[]) await model.deleteMany({});
+  // Unique rules hold from the first row on.
+  await createIndexes();
+  return insertSeed(data);
+}
+
+/** Adds rows without touching what is there. Goes through the schemas, so bad data fails loudly. */
+export async function insertSeed(data: SeedData): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
   for (const key of Object.keys(MODELS) as (keyof SeedData)[]) {
     const collection = MODELS[key] as Model<unknown>;
-    await collection.deleteMany({});
-    // Goes through the schemas, so invalid seed data fails loudly.
     await collection.insertMany(data[key], { ordered: true });
     counts[key] = data[key].length;
   }
-  await createIndexes();
   return counts;
 }

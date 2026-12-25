@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { SessionModel, User } from '../src/db/models';
-import { DEMO_EMAIL } from '../src/services/auth';
+import { DEMO_EMAIL } from '../src/seed/data';
 import { makeApp, ORIGIN, PASSWORD, signIn, useSeededDatabase } from './harness';
 
 useSeededDatabase();

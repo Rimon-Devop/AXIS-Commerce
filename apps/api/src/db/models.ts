@@ -61,10 +61,14 @@ const workspaceSchema = new Schema(
     demo: { type: Boolean, required: true },
     /** Fixed clock for demo data. Null means real time. */
     referenceAt: { type: Date, default: null },
+    /** A visitor's private copy. It keeps the slug of its original and is deleted when it expires. */
+    demoCopy: { type: Boolean, default: false, required: true },
+    expiresAt: { type: Date, default: null },
   },
   options,
 );
-workspaceSchema.index({ slug: 1 }, { unique: true });
+workspaceSchema.index({ slug: 1 }, { unique: true, partialFilterExpression: { demoCopy: false } });
+workspaceSchema.index({ demoCopy: 1, expiresAt: 1 });
 
 const membershipSchema = new Schema(
   {
@@ -91,6 +95,8 @@ const storeSchema = new Schema(
     /** Flat demo rates for orders made in AXIS. */
     shippingMinor: whole(0),
     taxBasisPoints: whole(0),
+    /** Opens the public shop. Never on for imported stores. */
+    shopOpen: { type: Boolean, default: false, required: true },
     /** Imported stores only. Written by the simulator in demo data. */
     lastSyncAt: { type: Date, default: null },
   },
@@ -150,6 +156,8 @@ const variantSchema = new Schema(
     label: { type: String, default: null },
     currency: { type: String, enum: currencies, required: true },
     priceMinor: whole(0),
+    /** Path of a picture that ships with the web app. */
+    image: { type: String, default: null, match: /^\/shop\/[a-z0-9-]+\.webp$/ },
     status: { type: String, enum: ['active', 'archived'], default: 'active', required: true },
     version: { ...whole(0), default: 0 },
   },
@@ -176,7 +184,14 @@ const balanceSchema = new Schema(
 balanceSchema.index({ workspaceId: 1, storeId: 1, variantId: 1, locationId: 1 }, { unique: true });
 
 const customerSchema = new Schema(
-  { workspaceId, storeId: id('Store'), displayName: text, emailNormalized: text },
+  {
+    workspaceId,
+    storeId: id('Store'),
+    displayName: text,
+    emailNormalized: text,
+    tags: { type: [String], default: [] },
+    version: { ...whole(0), default: 0 },
+  },
   options,
 );
 customerSchema.index({ workspaceId: 1, storeId: 1, emailNormalized: 1 }, { unique: true });
@@ -231,6 +246,7 @@ const orderSchema = new Schema(
 );
 orderSchema.index({ workspaceId: 1, storeId: 1, orderNo: 1 }, { unique: true });
 orderSchema.index({ workspaceId: 1, storeId: 1, orderedAt: -1, _id: -1 });
+orderSchema.index({ workspaceId: 1, customerId: 1, orderedAt: -1, _id: -1 });
 orderSchema.index({ workspaceId: 1, storeId: 1, status: 1, fulfillmentStatus: 1, orderedAt: 1 });
 orderSchema.index(
   { workspaceId: 1, storeId: 1, channelId: 1, externalId: 1 },
@@ -313,10 +329,17 @@ const paymentSchema = new Schema(
 );
 paymentSchema.index({ workspaceId: 1, orderId: 1 }, { unique: true });
 
+/** Lets a shopper reopen one order. Only a hash of the token is kept. */
+const receiptSchema = new Schema({ workspaceId, orderId: id('Order'), tokenHash: text }, options);
+receiptSchema.index({ tokenHash: 1 }, { unique: true });
+receiptSchema.index({ workspaceId: 1 });
+
+/** Belongs to an order or to a customer, never to both. */
 const noteSchema = new Schema(
   {
     workspaceId,
-    orderId: id('Order'),
+    orderId: { type: Schema.Types.ObjectId, ref: 'Order' },
+    customerId: { type: Schema.Types.ObjectId, ref: 'Customer' },
     body: { type: String, required: true, maxlength: 1000 },
     authorId: id('User'),
     authorName: text,
@@ -324,7 +347,13 @@ const noteSchema = new Schema(
   },
   { ...options, collection: 'internalNotes' },
 );
+noteSchema.pre('validate', function () {
+  if (!this.orderId === !this.customerId) {
+    this.invalidate('orderId', 'A note needs one subject');
+  }
+});
 noteSchema.index({ workspaceId: 1, orderId: 1, at: -1 });
+noteSchema.index({ workspaceId: 1, customerId: 1, at: -1 });
 
 /** Written with every change and never updated or deleted by the application. */
 const auditSchema = new Schema(
@@ -335,7 +364,7 @@ const auditSchema = new Schema(
     action: text,
     resourceType: {
       type: String,
-      enum: ['order', 'product', 'inventory', 'location'],
+      enum: ['order', 'product', 'inventory', 'location', 'customer'],
       required: true,
     },
     resourceId: { type: Schema.Types.ObjectId, required: true },
@@ -383,6 +412,7 @@ export const Movement = model('Movement', movementSchema);
 export const Reservation = model('Reservation', reservationSchema);
 export const Fulfillment = model('Fulfillment', fulfillmentSchema);
 export const Payment = model('Payment', paymentSchema);
+export const Receipt = model('Receipt', receiptSchema);
 export const Note = model('Note', noteSchema);
 export const AuditLog = model('AuditLog', auditSchema);
 export const Counter = model('Counter', counterSchema);
@@ -402,6 +432,7 @@ export type MovementDoc = Doc<typeof movementSchema>;
 export type ReservationDoc = Doc<typeof reservationSchema>;
 export type FulfillmentDoc = Doc<typeof fulfillmentSchema>;
 export type PaymentDoc = Doc<typeof paymentSchema>;
+export type ReceiptDoc = Doc<typeof receiptSchema>;
 export type NoteDoc = Doc<typeof noteSchema>;
 export type AuditDoc = Doc<typeof auditSchema>;
 export type CounterDoc = Doc<typeof counterSchema>;
