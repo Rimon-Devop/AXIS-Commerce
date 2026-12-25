@@ -5,8 +5,6 @@ import {
   loginSchema,
   lowStockQuery,
   lowStockSchema,
-  ordersQuery,
-  ordersSchema,
   periodQuery,
   seriesSchema,
   sessionSchema,
@@ -25,8 +23,8 @@ import {
   getSeries,
   getSummary,
 } from '../services/dashboard';
-import { listOrders } from '../services/orders';
 import { describeWorkspace } from '../services/workspaces';
+import { registerCatalogRoutes } from './catalog';
 
 export function registerRoutes(api: Api, auth: AuthService, config: Config): void {
   /** A new sign-in always gets a new token, and the old one stops working. */
@@ -110,11 +108,5 @@ export function registerRoutes(api: Api, auth: AuthService, config: Config): voi
     },
     ({ scope, query }) => getLowStock(scope, query),
   );
-  api.workspace(
-    'orders:read',
-    'get',
-    '/orders',
-    { summary: 'Orders, newest first', query: ordersQuery, response: ordersSchema },
-    ({ scope, query }) => listOrders(scope, query),
-  );
+  registerCatalogRoutes(api);
 }
