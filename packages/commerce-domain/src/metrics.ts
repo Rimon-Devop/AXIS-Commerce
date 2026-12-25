@@ -1,3 +1,4 @@
+import type { DayKey } from './dates';
 import { divideRound } from './money';
 
 export const ORDER_STATUSES = ['draft', 'confirmed', 'completed', 'cancelled'] as const;
@@ -22,6 +23,16 @@ export function averageOrderValue(netSalesMinor: number, orderCount: number): nu
 export function relativeChange(current: number | null, baseline: number | null): number | null {
   if (current === null || baseline === null || baseline <= 0) return null;
   return (current - baseline) / baseline;
+}
+
+/** Whether records cover an earlier period, so that comparing with it is fair. */
+export type Coverage = 'complete' | 'incomplete' | 'none';
+export function coverage(
+  period: { from: DayKey; to: DayKey },
+  recordsFrom: DayKey | null,
+): Coverage {
+  if (recordsFrom === null || recordsFrom > period.to) return 'none';
+  return recordsFrom > period.from ? 'incomplete' : 'complete';
 }
 
 export type StockState = 'out' | 'low' | 'ok';

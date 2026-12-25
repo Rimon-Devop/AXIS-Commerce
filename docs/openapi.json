@@ -955,6 +955,30 @@
                       ],
                       "additionalProperties": false
                     },
+                    "comparison": {
+                      "type": "object",
+                      "properties": {
+                        "coverage": {
+                          "type": "string",
+                          "enum": [
+                            "complete",
+                            "incomplete",
+                            "none"
+                          ]
+                        },
+                        "recordsFrom": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "coverage",
+                        "recordsFrom"
+                      ],
+                      "additionalProperties": false
+                    },
                     "change": {
                       "type": "object",
                       "properties": {
@@ -1015,6 +1039,7 @@
                     "currency",
                     "current",
                     "previous",
+                    "comparison",
                     "change",
                     "openFulfillment"
                   ],

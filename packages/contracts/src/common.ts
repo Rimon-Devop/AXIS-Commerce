@@ -17,6 +17,15 @@ export const minor = z.int();
 export const count = z.int().nonnegative();
 export const currency = z.enum(Object.keys(CURRENCIES) as [Currency, ...Currency[]]);
 
+export const period = z.object({ from: day, to: day });
+/** Records must cover the whole earlier period before anything is compared with it. */
+export const comparison = z.object({
+  coverage: z.enum(['complete', 'incomplete', 'none']),
+  /** The day of the store's first order. */
+  recordsFrom: day.nullable(),
+});
+export type Comparison = z.infer<typeof comparison>;
+
 export const objectId = z.string().regex(/^[0-9a-f]{24}$/, 'This ID is not valid.');
 export const version = z.int().nonnegative();
 /** Free text from a person. Always shown as text, never as HTML. */

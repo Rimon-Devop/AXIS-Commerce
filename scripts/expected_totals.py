@@ -127,6 +127,9 @@ for store in raw["stores"]:
         "stockOut": sum(1 for a, _ in left if a <= 0),
         "stockLow": sum(1 for a, point in left if 0 < a <= point),
         "customers": customers,
+        "recordsFrom": min(
+            instant(o["orderedAt"]).astimezone(zone).date() for o in orders
+        ).isoformat(),
         "lastOrders": [
             o["orderNo"] for o in sorted(orders, key=lambda o: o["orderedAt"], reverse=True)[:3]
         ],

@@ -1,5 +1,15 @@
 import { z } from 'zod';
-import { count, currency, day, instant, minor, rangeChecks, slug } from './common';
+import {
+  comparison,
+  count,
+  currency,
+  day,
+  instant,
+  minor,
+  period,
+  rangeChecks,
+  slug,
+} from './common';
 import { PERMISSIONS, ROLES } from './permissions';
 
 export * from './permissions';
@@ -9,7 +19,7 @@ export * from './fulfillment';
 export * from './inventory';
 export * from './orders';
 export * from './shop';
-export { MAX_RANGE_DAYS } from './common';
+export { MAX_RANGE_DAYS, type Comparison } from './common';
 
 export const errorSchema = z.object({
   error: z.object({
@@ -69,7 +79,6 @@ export const storeQuery = z.strictObject({ store: slug });
 export const periodQuery = rangeChecks(z.strictObject({ store: slug, from: day, to: day }));
 export type PeriodQuery = z.infer<typeof periodQuery>;
 
-const period = z.object({ from: day, to: day });
 const totals = z.object({
   netSalesMinor: minor,
   orderCount: count,
@@ -80,7 +89,8 @@ export const summarySchema = z.object({
   currency,
   current: totals.extend({ period }),
   previous: totals.extend({ period }),
-  /** Relative change, null when there is no baseline. */
+  comparison,
+  /** Relative change, null when there is no fair baseline. */
   change: z.object({
     netSales: z.number().nullable(),
     orderCount: z.number().nullable(),

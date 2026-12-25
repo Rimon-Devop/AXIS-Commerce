@@ -1,6 +1,7 @@
 import type { PipelineStage } from 'mongoose';
 import {
   averageOrderValue,
+  coverage,
   dayInZone,
   ELIGIBLE_ORDER_STATUSES,
   LATE_FULFILLMENT_HOURS,
@@ -25,6 +26,16 @@ import type {
 import type { StoreDoc } from '../db/models';
 import type { WorkspaceScope } from '../db/scope';
 import { requireStore } from './shared';
+
+/** The day of the first order, which is where this store's records begin. */
+export async function recordsFrom(scope: WorkspaceScope, store: StoreDoc): Promise<string | null> {
+  const [first] = await scope.aggregate<{ orderedAt: Date }>('Order', { storeId: store._id }, [
+    { $sort: { orderedAt: 1 } },
+    { $limit: 1 },
+    { $project: { orderedAt: 1 } },
+  ]);
+  return first ? dayInZone(first.orderedAt, store.timezone) : null;
+}
 
 const HOUR = 3_600_000;
 const netSales = { $sum: { $subtract: ['$merchandiseMinor', '$discountMinor'] } };
@@ -70,9 +81,11 @@ type PeriodRange = { from: string; to: string };
 export async function getSummary(scope: WorkspaceScope, query: PeriodQuery): Promise<Summary> {
   const store = await requireStore(scope, query.store);
   const period = { from: query.from, to: query.to };
-  const [current, previous, [open]] = await Promise.all([
+  const earlier = previousPeriod(period.from, period.to);
+  const [current, previous, begins, [open]] = await Promise.all([
     periodTotals(scope, store, period),
-    periodTotals(scope, store, previousPeriod(period.from, period.to)),
+    periodTotals(scope, store, earlier),
+    recordsFrom(scope, store),
     scope.aggregate<{ count: number; late: number }>('Order', openOrdersFilter(store), [
       {
         $group: {
@@ -83,14 +96,18 @@ export async function getSummary(scope: WorkspaceScope, query: PeriodQuery): Pro
       },
     ]),
   ]);
+  const covered = coverage(earlier, begins);
+  const change = (now: number | null, before: number | null) =>
+    covered === 'complete' ? relativeChange(now, before) : null;
   return {
     currency: store.currency as Currency,
     current,
     previous,
+    comparison: { coverage: covered, recordsFrom: begins },
     change: {
-      netSales: relativeChange(current.netSalesMinor, previous.netSalesMinor),
-      orderCount: relativeChange(current.orderCount, previous.orderCount),
-      averageOrder: relativeChange(current.averageOrderMinor, previous.averageOrderMinor),
+      netSales: change(current.netSalesMinor, previous.netSalesMinor),
+      orderCount: change(current.orderCount, previous.orderCount),
+      averageOrder: change(current.averageOrderMinor, previous.averageOrderMinor),
     },
     openFulfillment: {
       count: open?.count ?? 0,

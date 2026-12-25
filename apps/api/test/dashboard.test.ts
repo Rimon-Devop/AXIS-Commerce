@@ -28,6 +28,7 @@ interface Expected {
       unpaid: number;
       stockOut: number;
       stockLow: number;
+      recordsFrom: string;
       lastOrders: string[];
     }
   >;
@@ -75,7 +76,13 @@ describe.each(Object.entries(expected.stores))('%s', (slug, store) => {
     }
     expect(summary.openFulfillment.count).toBe(store.openFulfillment);
     expect(summary.openFulfillment.lateCount).toBe(store.lateFulfillment);
-    if (previous.orderCount === 0) {
+    // A period the records do not cover from its first day is no fair baseline.
+    const complete = store.recordsFrom <= previous.from;
+    expect(summary.comparison).toEqual({
+      coverage: complete ? 'complete' : store.recordsFrom <= previous.to ? 'incomplete' : 'none',
+      recordsFrom: store.recordsFrom,
+    });
+    if (!complete || previous.orderCount === 0) {
       expect(summary.change).toEqual({ netSales: null, orderCount: null, averageOrder: null });
     } else {
       expect(summary.change.netSales).toBeCloseTo(

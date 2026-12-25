@@ -1,12 +1,26 @@
 import { Info } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { Summary } from '@axis/contracts';
-import { change, count, dateTime, dayRange, money } from '../format';
+import type { Comparison, Summary } from '@axis/contracts';
+import { change, count, dateTime, dayRange, money, shortDay } from '../format';
 import { Popup } from '../ui/popup';
 import { Loading, Skeleton } from '../ui/states';
 
-function Delta({ ratio, against }: { ratio: number | null; against: string }) {
-  if (ratio === null) return <span className="text-muted">No comparison for {against}</span>;
+interface DeltaProps {
+  ratio: number | null;
+  against: string;
+  comparison: Comparison;
+}
+/** Says why there is nothing to compare with, instead of showing a misleading change. */
+export function Delta({ ratio, against, comparison }: DeltaProps) {
+  if (comparison.coverage !== 'complete') {
+    return (
+      <span className="text-muted">
+        No comparison
+        {comparison.recordsFrom && `, records start ${shortDay(comparison.recordsFrom)}`}
+      </span>
+    );
+  }
+  if (ratio === null) return <span className="text-muted">None in {against}</span>;
   const tone = ratio > 0 ? 'text-positive' : ratio < 0 ? 'text-negative' : '';
   return (
     <span className="text-muted">
@@ -64,7 +78,7 @@ const STRIP =
   'grid grid-cols-3 border-y border-rule pt-3 sm:grid-cols-[1.35fr_1fr_1fr_1fr] sm:pt-0';
 
 export function Kpis({ summary, timezone }: { summary: Summary; timezone: string }) {
-  const { current, previous, change: delta, openFulfillment: open, currency } = summary;
+  const { current, previous, change: delta, comparison, openFulfillment: open, currency } = summary;
   const against = dayRange(previous.period.from, previous.period.to, false);
   return (
     <dl className={STRIP}>
@@ -73,13 +87,13 @@ export function Kpis({ summary, timezone }: { summary: Summary; timezone: string
         label="Net merchandise sales"
         definition="Merchandise after discounts, without shipping or tax. Drafts and cancelled orders are left out. Unpaid orders are included."
         value={money(current.netSalesMinor, currency)}
-        note={<Delta ratio={delta.netSales} against={against} />}
+        note={<Delta ratio={delta.netSales} against={against} comparison={comparison} />}
       />
       <Figure
         label="Orders"
         definition="Confirmed and completed orders placed in the selected dates."
         value={count(current.orderCount)}
-        note={<Delta ratio={delta.orderCount} against={against} />}
+        note={<Delta ratio={delta.orderCount} against={against} comparison={comparison} />}
       />
       <Figure
         label="Average order"
@@ -87,7 +101,7 @@ export function Kpis({ summary, timezone }: { summary: Summary; timezone: string
         value={
           current.averageOrderMinor === null ? '—' : money(current.averageOrderMinor, currency)
         }
-        note={<Delta ratio={delta.averageOrder} against={against} />}
+        note={<Delta ratio={delta.averageOrder} against={against} comparison={comparison} />}
       />
       <Figure
         alignEnd

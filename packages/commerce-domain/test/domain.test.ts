@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  coverage,
   addDays,
   allocateDiscount,
   applyBasisPoints,
@@ -110,6 +111,15 @@ describe('metrics', () => {
     expect(relativeChange(500, 0)).toBeNull();
     expect(relativeChange(null, 5)).toBeNull();
     expect(relativeChange(150, 100)).toBe(0.5);
+  });
+
+  it('calls a period covered only when records start on or before its first day', () => {
+    const october = { from: '2026-10-01', to: '2026-10-31' };
+    expect(coverage(october, '2026-10-01')).toBe('complete');
+    expect(coverage(october, '2026-10-02')).toBe('incomplete');
+    expect(coverage(october, '2026-10-31')).toBe('incomplete');
+    expect(coverage(october, '2026-11-01')).toBe('none');
+    expect(coverage(october, null)).toBe('none');
   });
 
   it('classifies stock at the boundary', () => {
