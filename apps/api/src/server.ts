@@ -4,6 +4,7 @@ import { loadConfig } from './config';
 import { connect, createIndexes, disconnect } from './db/connect';
 import { logger } from './logger';
 import { removeExpiredCopies } from './services/demo';
+import { startDispatcher } from './services/dispatch';
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -20,6 +21,7 @@ async function main(): Promise<void> {
   setInterval(() => {
     removeExpiredCopies().catch((err: unknown) => logger.error({ err }, 'Demo cleanup failed'));
   }, 5 * 60_000).unref();
+  startDispatcher((err) => logger.error({ err }, 'Event dispatch failed'));
   const stop = () => {
     server.close(() => void disconnect().then(() => process.exit(0)));
     setTimeout(() => process.exit(1), 10_000).unref();

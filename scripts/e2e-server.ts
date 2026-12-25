@@ -7,6 +7,7 @@ import { connect, disconnect } from '../apps/api/src/db/connect';
 import { buildSeed } from '../apps/api/src/seed/data';
 import { loadSeed } from '../apps/api/src/seed/load';
 import { hashPassword } from '../apps/api/src/services/auth';
+import { startDispatcher } from '../apps/api/src/services/dispatch';
 import { E2E_ORIGIN, E2E_PASSWORD, E2E_PORT } from '../tests/e2e/settings';
 import { startReplicaSet } from './mongo';
 
@@ -30,8 +31,10 @@ const { app } = createApp(config, {
   demoLimit: 10_000,
   checkoutLimit: 10_000,
   exportLimit: 10_000,
+  eventLimit: 10_000,
   requestLimit: 100_000,
 });
+startDispatcher((error) => console.error(error));
 const server = app.listen(E2E_PORT, '127.0.0.1');
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {

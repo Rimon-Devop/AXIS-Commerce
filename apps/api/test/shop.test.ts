@@ -143,9 +143,10 @@ describe('the public shop', () => {
 
   it('keeps its routes apart from the merchant routes', () => {
     const shop = routes.filter((route) => route.path.startsWith('/public/'));
-    expect(shop).toHaveLength(5);
+    expect(shop).toHaveLength(6);
     expect(new Set(shop.map((route) => route.access))).toEqual(new Set(['public', 'session']));
     expect(shop.filter((route) => route.method !== 'get').map((route) => route.access)).toEqual([
+      'session',
       'session',
     ]);
   });
@@ -190,7 +191,7 @@ describe('checkout', () => {
   it('creates one paid order, holds its stock and starts a customer history', async () => {
     const response = await buy([{ sku: mug.sku, quantity: 2 }]);
     expect(response.status).toBe(200);
-    expect(Object.keys(response.body)).toEqual(['receiptToken']);
+    expect(Object.keys(response.body)).toEqual(['receiptToken', 'purchaseEvent']);
     const receipt = await receiptOf(response.body.receiptToken, owner);
     expect(receipt).toMatchObject({ payment: 'simulatedPaid', totalMinor: 5784, shipments: [] });
     expect(await stock(mug.variantId)).toEqual([10, 2]);

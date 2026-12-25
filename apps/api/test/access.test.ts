@@ -3,12 +3,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { ROLE_PERMISSIONS, type Permission, type Role } from '@axis/contracts';
 import {
   Customer,
+  EventDelivery,
   InventoryBalance,
   Location,
   Membership,
   Order,
   Product,
   StoreModel,
+  TrackingEvent,
+  TrackingSource,
   Variant,
 } from '../src/db/models';
 import { makeApp, openDemo, ORIGIN, signIn, useSeededDatabase } from './harness';
@@ -19,9 +22,18 @@ const { app, routes } = makeApp();
 const readOnly = makeApp({ DEMO_MAX_COPIES: '0' }).app;
 
 const PERIOD = 'from=2026-11-01&to=2026-11-30';
-type Resource = 'order' | 'product' | 'variant' | 'balance' | 'location' | 'customer';
-/** Every workspace route: which query it needs and what its `:id` refers to. */
-const ROUTES: Record<string, { store?: string; id?: Resource }> = {
+type Resource =
+  | 'order'
+  | 'product'
+  | 'variant'
+  | 'balance'
+  | 'location'
+  | 'customer'
+  | 'source'
+  | 'event'
+  | 'delivery';
+/** Every workspace route: which query it needs and what its `:id` or its source refers to. */
+const ROUTES: Record<string, { store?: string; source?: string; id?: Resource }> = {
   'get ': {},
   'get /dashboard/summary': { store: PERIOD },
   'get /dashboard/series': { store: PERIOD },
@@ -48,6 +60,15 @@ const ROUTES: Record<string, { store?: string; id?: Resource }> = {
   'get /reports/table': { store: `type=days&${PERIOD}` },
   'get /reports/exports': {},
   'post /reports/exports': {},
+  'get /pixel-configs': { store: '' },
+  'post /pixel-configs': {},
+  'patch /pixel-configs/:id': { id: 'source' },
+  'post /pixel-configs/:id/test': { id: 'source' },
+  'get /tracking/diagnostics': { source: '' },
+  'get /tracking/events': { source: '' },
+  'get /tracking/events/:id': { id: 'event' },
+  'post /tracking/deliveries/:id/retry': { id: 'delivery' },
+  'get /tracking/funnel': { source: PERIOD },
   'get /customers': { store: '' },
   'get /customers/:id': { id: 'customer' },
   'patch /customers/:id/tags': { id: 'customer' },
@@ -92,18 +113,30 @@ beforeAll(async () => {
     if (!store) throw new Error('Seed is missing');
     const storeId = store._id;
     const own = { workspaceId: store.workspaceId };
-    const [order, product, variant, balance, location, customer] = await Promise.all([
-      Order.findOne({ storeId }),
-      Product.findOne({ storeId }),
-      Variant.findOne({ storeId }),
-      InventoryBalance.findOne({ storeId }),
-      Location.findOne(own),
-      Customer.findOne({ storeId }),
-    ]);
+    const [order, product, variant, balance, location, customer, source, event, delivery] =
+      await Promise.all([
+        Order.findOne({ storeId }),
+        Product.findOne({ storeId }),
+        Variant.findOne({ storeId }),
+        InventoryBalance.findOne({ storeId }),
+        Location.findOne(own),
+        Customer.findOne({ storeId }),
+        TrackingSource.findOne({ storeId }),
+        TrackingEvent.findOne({ storeId }),
+        EventDelivery.findOne({ storeId }),
+      ]);
     ids[workspace] = Object.fromEntries(
-      Object.entries({ order, product, variant, balance, location, customer }).map(
-        ([name, row]) => [name, String((row as { _id: unknown } | null)?._id)],
-      ),
+      Object.entries({
+        order,
+        product,
+        variant,
+        balance,
+        location,
+        customer,
+        source,
+        event,
+        delivery,
+      }).map(([name, row]) => [name, String((row as { _id: unknown } | null)?._id)]),
     );
   }
 });
@@ -118,8 +151,13 @@ function call(
 ) {
   const id = route.needs.id ? ids[from][route.needs.id] : '';
   const path = route.suffix.replace(':id', String(id));
+  const { source } = route.needs;
   const query =
-    route.needs.store === undefined ? '' : `?store=${store}&${route.needs.store}`.replace(/&$/, '');
+    source !== undefined
+      ? `?source=${ids[from].source}&${source}`.replace(/&$/, '')
+      : route.needs.store === undefined
+        ? ''
+        : `?store=${store}&${route.needs.store}`.replace(/&$/, '');
   const url = `/workspaces/${workspace}${path}${query}`;
   return route.method === 'get' ? user.get(url) : user[route.method](url).send(body);
 }
@@ -158,7 +196,7 @@ describe.each(workspaceRoutes)('$method $path', (route) => {
     },
   );
 
-  it.runIf(route.needs.id && route.method === 'get')(
+  it.runIf((route.needs.id || route.needs.source !== undefined) && route.method === 'get')(
     'refuses a record that belongs to another workspace',
     async () => {
       const tarnwood = await signIn(app, 'owner@example.test');
@@ -222,6 +260,24 @@ it('refuses writes to records of another workspace, with valid input', async () 
   await user
     .patch(`/workspaces/tarnwood/locations/${other.location}`)
     .send({ version: 0, name: 'Taken', active: true })
+    .expect(404);
+  const source = `/workspaces/tarnwood/pixel-configs/${other.source}`;
+  const rules = { events: ['PageView'], consent: 'both', behaviour: 'accept' };
+  await user
+    .patch(source)
+    .send({ version: 0, name: 'Taken', state: 'paused', ...rules })
+    .expect(404);
+  await user
+    .post(`${source}/test`)
+    .send({ event: 'PageView', consent: true, arrivals: 'browser' })
+    .expect(404);
+  await user
+    .post(`/workspaces/tarnwood/tracking/deliveries/${other.delivery}/retry`)
+    .send({ attempts: 4 })
+    .expect(404);
+  await user
+    .post('/workspaces/tarnwood/pixel-configs')
+    .send({ store: 'northgate-supply', provider: 'firstParty', name: 'Taken', ...rules })
     .expect(404);
   // Foreign records nested in the input of our own records.
   const mine = {

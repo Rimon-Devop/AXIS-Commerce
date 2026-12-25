@@ -117,10 +117,14 @@ export const checkoutInput = z.strictObject({
   items: basket,
   expectedTotalMinor: z.int().nonnegative(),
   payment: z.enum(['approve', 'decline']),
+  /** Left out by visitors who said no. The order is the same either way. */
+  tracking: visitInput.optional(),
 });
 export type CheckoutInput = z.input<typeof checkoutInput>;
 export const checkoutSchema = z.object({
   receiptToken: z.string(),
+  /** Names the purchase, so the browser's copy joins the server's. Null without consent. */
+  purchaseEvent: z.string().nullable(),
 });
 export type Checkout = z.infer<typeof checkoutSchema>;
 

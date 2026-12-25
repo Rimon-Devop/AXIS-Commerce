@@ -23,6 +23,8 @@ export interface AppOptions {
   checkoutLimit?: number;
   /** Report files per address in 15 minutes. */
   exportLimit?: number;
+  /** Batches of shop events per address in 15 minutes. */
+  eventLimit?: number;
   requestLimit?: number;
 }
 
@@ -78,6 +80,7 @@ export function createApp(
   v1.use('/auth/login', limit(options.signInLimit ?? 20, 15));
   v1.use('/demo/sessions', limit(options.demoLimit ?? 10, 15));
   v1.use('/public/stores/:storeSlug/checkout', limit(options.checkoutLimit ?? 30, 15));
+  v1.use('/public/stores/:storeSlug/events', limit(options.eventLimit ?? 300, 15));
   v1.post('/workspaces/:workspaceSlug/reports/exports', limit(options.exportLimit ?? 60, 15));
   v1.use(limit(options.requestLimit ?? 600, 1));
   v1.use(express.json({ limit: '32kb' }));

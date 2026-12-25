@@ -7,6 +7,8 @@ import {
   checkoutSchema,
   receiptSchema,
   shopProductSchema,
+  trackInput,
+  trackSchema,
 } from '@axis/contracts';
 import type { Config } from '../config';
 import { requireKey, type Api } from '../http/router';
@@ -17,6 +19,7 @@ import {
   getReceipt,
   getShopProduct,
   openShop,
+  trackShop,
 } from '../services/shop';
 
 /** The public shop. None of these routes can reach merchant data. */
@@ -53,6 +56,16 @@ export function registerShopRoutes(api: Api, config: Config): void {
       const key = requireKey(req);
       return checkout(await shopOf(req), session, key, body, config.SESSION_SECRET);
     },
+  );
+  api.session(
+    'post',
+    '/public/stores/:storeSlug/events',
+    {
+      summary: 'Report what a visitor who agreed to it did. Also takes a yes back',
+      body: trackInput,
+      response: trackSchema,
+    },
+    async ({ req, session, body }) => trackShop(await shopOf(req), session, body),
   );
   api.public(
     'get',

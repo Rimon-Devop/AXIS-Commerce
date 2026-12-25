@@ -30,6 +30,7 @@ import { registerInventoryRoutes } from './inventory';
 import { registerOrderRoutes } from './orders';
 import { registerReportRoutes } from './reports';
 import { registerShopRoutes } from './shop';
+import { registerTrackingRoutes } from './tracking';
 
 export function registerRoutes(api: Api, auth: AuthService, config: Config): void {
   /** A new sign-in always gets a new token, and the old one stops working. */
@@ -125,5 +126,6 @@ export function registerRoutes(api: Api, auth: AuthService, config: Config): voi
   registerInventoryRoutes(api);
   registerCustomerRoutes(api);
   registerReportRoutes(api);
+  registerTrackingRoutes(api, config);
   registerShopRoutes(api, config);
 }

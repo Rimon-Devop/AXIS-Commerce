@@ -1,13 +1,17 @@
 import { createHash, createHmac } from 'node:crypto';
 import mongoose, { type ClientSession } from 'mongoose';
+import type { z } from 'zod';
 import { priceOrder, type Currency } from '@axis/commerce-domain';
 import {
   SHOP_MAX_QUANTITY,
   type Cart,
   type Catalog,
+  type Checkout,
+  type checkoutInput,
   type CheckoutInput,
   type Receipt as ReceiptView,
   type ShopProduct,
+  type TrackInput,
 } from '@axis/contracts';
 import { runOnce } from '../db/command';
 import {
@@ -20,17 +24,17 @@ import {
   type VariantDoc,
   type WorkspaceDoc,
 } from '../db/models';
-import { WorkspaceScope } from '../db/scope';
+import { systemScope, type WorkspaceScope } from '../db/scope';
 import { HttpError, notFound } from '../http/errors';
 import type { ActiveSession } from './auth';
 import { insertOrder, insertPayment, mostAvailable, stockPlaces } from './order-commands';
+import { announcePurchase, recordPurchase, trackVisit } from './tracking';
 
 const { trusted } = mongoose;
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
-/** The shop acts for nobody in the workspace and holds no permission. */
 const shopScope = (workspace: WorkspaceDoc, requestId: string) =>
-  new WorkspaceScope(workspace, 'viewer', new Set(), { id: null, name: 'Storefront', requestId });
+  systemScope(workspace, 'Storefront', requestId);
 
 interface Shop {
   scope: WorkspaceScope;
@@ -228,6 +232,17 @@ async function shopper(shop: Shop, tx: ClientSession, session: ActiveSession) {
   return { customerId: customerId as mongoose.Types.ObjectId, customerName };
 }
 
+function requireOwnCopy(shop: Shop, session: ActiveSession): void {
+  if (shop.canOrder) return;
+  throw new HttpError(
+    403,
+    'DEMO_COPY_NEEDED',
+    session.demo
+      ? 'All private demo copies are in use, so orders are paused. Try again in a few minutes.'
+      : 'Your account does not belong to this shop. Sign out in AXIS to order as a demo visitor.',
+  );
+}
+
 /**
  * Turns a cart into one paid AXIS order. Everything happens in one transaction:
  * a changed total, missing stock or a declined payment leaves nothing behind.
@@ -236,22 +251,15 @@ export async function checkout(
   shop: Shop,
   session: ActiveSession,
   key: string,
-  input: Required<CheckoutInput>,
+  { tracking, ...input }: z.output<typeof checkoutInput>,
   secret: string,
-): Promise<{ receiptToken: string }> {
+): Promise<Checkout> {
   const { scope, store } = shop;
-  if (!shop.canOrder) {
-    throw new HttpError(
-      403,
-      'DEMO_COPY_NEEDED',
-      session.demo
-        ? 'All private demo copies are in use, so orders are paused. Try again in a few minutes.'
-        : 'Your account does not belong to this shop. Sign out in AXIS to order as a demo visitor.',
-    );
-  }
+  requireOwnCopy(shop, session);
   const tokenFor = (orderId: string) =>
     createHmac('sha256', secret).update(`receipt:${orderId}`).digest('base64url');
   const command = `shop.checkout:${session.userId}`;
+  // The privacy choice is not part of the order, so changing it cannot place a second one.
   const orderId = await runOnce(scope, key, command, input, async (tx) => {
     const skus = trusted({ $in: input.items.map((item) => item.sku) });
     const variants = await scope.find('Variant', { storeId: store._id, sku: skus }, { tx });
@@ -278,9 +286,19 @@ export async function checkout(
     await insertPayment(scope, tx, order);
     const tokenHash = sha256(tokenFor(String(order._id)));
     await scope.insert('Receipt', [{ orderId: order._id, tokenHash }], tx);
+    await recordPurchase(scope, tx, store, order._id, tracking, secret);
     return order._id;
   });
-  return { receiptToken: tokenFor(orderId) };
+  return {
+    receiptToken: tokenFor(orderId),
+    purchaseEvent: await announcePurchase(scope, store, orderId, secret),
+  };
+}
+
+/** Events, like orders, only go to a workspace the visitor belongs to. */
+export async function trackShop(shop: Shop, session: ActiveSession, input: TrackInput) {
+  requireOwnCopy(shop, session);
+  return trackVisit(shop.scope, shop.store, input);
 }
 
 /** The token is the only key to a receipt. Order numbers and IDs open nothing. */
