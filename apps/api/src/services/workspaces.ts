@@ -16,6 +16,7 @@ export async function describeWorkspace(scope: WorkspaceScope): Promise<Workspac
       slug: store.slug,
       name: store.name,
       type: store.type,
+      shop: store.shopOpen,
       currency: store.currency as Currency,
       timezone: store.timezone,
       today: dayInZone(now, store.timezone),

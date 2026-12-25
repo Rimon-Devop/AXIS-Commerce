@@ -55,7 +55,7 @@ function requireSession(req: Request): ActiveSession {
   return req.session;
 }
 
-function requireKey(req: Request): string {
+export function requireKey(req: Request): string {
   const key = req.get('Idempotency-Key') ?? '';
   if (/^[\w-]{16,64}$/.test(key)) return key;
   throw new HttpError(

@@ -28,6 +28,7 @@ const { app } = createApp(config, {
   webRoot,
   signInLimit: 10_000,
   demoLimit: 10_000,
+  checkoutLimit: 10_000,
   requestLimit: 100_000,
 });
 const server = app.listen(E2E_PORT, '127.0.0.1');

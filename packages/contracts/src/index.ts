@@ -8,6 +8,7 @@ export * from './customers';
 export * from './fulfillment';
 export * from './inventory';
 export * from './orders';
+export * from './shop';
 export { MAX_RANGE_DAYS } from './common';
 
 export const errorSchema = z.object({
@@ -52,6 +53,8 @@ export const workspaceSchema = z.object({
       slug,
       name: z.string(),
       type: z.enum(['native', 'imported']),
+      /** Whether the public shop is open. */
+      shop: z.boolean(),
       currency,
       timezone: z.string(),
       today: day,
