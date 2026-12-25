@@ -11,17 +11,22 @@ All paths start with `/api/v1`. Workspace paths start with `/workspaces/{workspa
 | `POST /demo/sessions`                                                                   | public            |
 | `GET /auth/session`                                                                     | session           |
 | `POST /auth/logout`                                                                     | session           |
+| `GET /public/stores/{slug}/catalog`, `/products/{slug}`, `/cart?items=`                 | public            |
+| `POST /public/stores/{slug}/checkout`                                                   | session           |
+| `GET /public/orders/{receiptToken}`                                                     | public            |
 | `GET …`                                                                                 | `workspace:read`  |
 | `GET …/dashboard/summary`                                                               | `overview:read`   |
 | `GET …/dashboard/series`                                                                | `overview:read`   |
 | `GET …/dashboard/channels`                                                              | `overview:read`   |
 | `GET …/dashboard/attention`                                                             | `overview:read`   |
 | `GET …/dashboard/low-stock`                                                             | `overview:read`   |
-| `GET …/orders`, `…/orders/queues`, `…/orders/{id}`                                      | `orders:read`     |
+| `GET …/orders`, `…/orders/queues`, `…/orders/{id}`, `…/fulfillment`                     | `orders:read`     |
 | `GET …/customer-options`                                                                | `orders:write`    |
 | `POST …/orders`, `…/orders/quote`, `PATCH …/orders/{id}`                                | `orders:write`    |
 | `POST …/orders/{id}/confirm`, `/payment`, `/fulfill`, `/cancel`                         | `orders:write`    |
 | `POST …/orders/{id}/notes`                                                              | `orders:note`     |
+| `GET …/customers`, `…/customers/{id}`                                                   | `customers:read`  |
+| `PATCH …/customers/{id}/tags`, `POST …/customers/{id}/notes`                            | `customers:write` |
 | `GET …/products`, `…/products/{id}`, `…/variants`                                       | `products:read`   |
 | `POST …/products`, `…/products/{id}/status`, `…/products/{id}/variants`                 | `products:write`  |
 | `PATCH …/products/{id}`, `…/variants/{id}`                                              | `products:write`  |
@@ -41,7 +46,9 @@ All paths start with `/api/v1`. Workspace paths start with `/workspaces/{workspa
 - Order and movement lists return `nextCursor`. Send it back as `cursor`. `null` means the end. Products and stock take `page` and `limit`.
 - Unknown query parameters are refused.
 
-Refusals with their own code include `INSUFFICIENT_STOCK`, `INVALID_TRANSITION`, `PAYMENT_REQUIRED`, `SOURCE_OWNED` for imported records, `ARCHIVED`, `LOCATION_CLOSED` and `LOCATION_IN_USE`.
+The shop sends `items` and `expectedTotalMinor`. The total is only compared, never used. The cart is a `GET` with `items=MUG-SAND:2,BWL-OAT:1`, because it changes nothing.
+
+Refusals with their own code include `INSUFFICIENT_STOCK`, `INVALID_TRANSITION`, `PAYMENT_REQUIRED`, `SOURCE_OWNED` for imported records, `ARCHIVED`, `LOCATION_CLOSED`, `LOCATION_IN_USE`, `PRICES_CHANGED`, `PAYMENT_DECLINED`, `DEMO_COPY_NEEDED` and `DEMO_LIMIT`.
 
 Every error has the same shape:
 

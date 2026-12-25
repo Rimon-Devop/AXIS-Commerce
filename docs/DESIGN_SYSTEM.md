@@ -37,10 +37,23 @@ The drawer also opens beside the icons, for switching workspace. Tables drop the
 - Queues above the orders show their number first, because the number decides where to start.
 - The stock line repeats the axis: available stock, then reserved stock, and a tick at the reorder point. All rows of a page share one scale.
 - History runs down a vertical axis with one tick per event.
-- Products have no photos. A tinted symbol stands for the category, and unknown categories get a neutral one.
+- Products show their picture. Without one, a tinted symbol stands for the category.
 - A list shows its search field and filters above the rows. On phones the filters open in a sheet.
 - A dialog says what will happen, keeps typed values after an error and puts the message at the field. On phones it rises from the bottom.
 - Red buttons are only for cancelling an order.
+
+## Demo shop
+
+The shop is a different brand, so a visitor always knows which side of the counter they are on. It shares form behaviour and dialogs with AXIS and nothing visible. Its files are in `apps/web/src/shop`, its values in the `.shop` rules.
+
+| Use                        | Value             |
+| -------------------------- | ----------------- |
+| Text, dark areas           | `#1D2A31`         |
+| Mist behind every picture  | `#C9D5D6`         |
+| The next step, once a page | `#F0B94F` beeswax |
+| Links                      | `#27495A`         |
+
+Familjen Grotesk carries everything, large and tight in titles. Pictures have square corners and no frame. Only the yellow button is round.
 
 ## Behaviour
 

@@ -37,3 +37,22 @@ Figures are calculated by MongoDB aggregation at request time from orders and ba
 5. The record, its history entry, the balance and the movement are saved together or not at all.
 
 Two people reaching for the last unit both start a transaction. MongoDB lets one finish, and the other retries, sees no stock and is refused.
+
+## A shop order
+
+```text
+Shop ── products, quantities, expected total ── checkout
+                                                  │ one transaction
+                                                  ├─ order, priced from the catalogue
+                                                  ├─ reservation, movement, balance
+                                                  ├─ simulated payment
+                                                  ├─ shopper, history
+                                                  └─ receipt
+Shop ── receipt token ── state of the same order after AXIS changes it
+```
+
+Manual orders and shop orders share the code that numbers, prices and reserves them. The shop runs with a `WorkspaceScope` that has no permissions. Its visitors order in a workspace they belong to, which for demo visitors is their private copy.
+
+## Demo copies
+
+Opening the demo builds the showcase data under new IDs, with one owner and an end time. `services/demo.ts` creates, ends and removes copies.

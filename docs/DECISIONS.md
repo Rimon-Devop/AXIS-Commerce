@@ -21,3 +21,10 @@
 19. **Order and movement lists grow with "Show older".** New orders arrive while someone reads, and numbered pages would repeat or skip rows. Products and stock use numbered pages.
 20. **No form or table library.** Native form fields, server-side errors and server-side paging covered what Phase 2 needed.
 21. **Actions happen in dialogs** that name the effect before it happens. Creating an order or a product has its own page.
+22. **A private copy per demo visitor**, instead of one shared demo with undo. Visitors can change everything and never meet each other's data. A copy keeps the address of the original, so links and screens are the same.
+23. **The shop needs a copy only for the first order.** Looking around costs no database space.
+24. **No customer details at checkout.** A demo form with a name and address would collect real ones. Each visitor gets one made-up shopper, so a second order adds to the same history.
+25. **Rendered pictures.** Free museum photographs were considered, but they show antiques that would pass for our products. The models show exactly what each product is said to be.
+26. **The shop is Tarnwood Home.** The plan prefers the Harvest & Hive brand if its use is approved. It was not, so the invented brand that already owns the stock is used.
+27. **The privacy choice stays on the device** with a version and a date. The server has no use for it before Phase 5.
+28. **Customer orders on one page.** The page lists the latest 50. The order search finds the rest.

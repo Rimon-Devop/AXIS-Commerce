@@ -4,14 +4,14 @@ AXIS gives a small retail team one place to see what sold, what is waiting and w
 
 ## People and access
 
-| Role               | Overview | Orders            | Products | Stock and locations |
-| ------------------ | -------- | ----------------- | -------- | ------------------- |
-| Workspace owner    | See      | See, change, note | Change   | Change              |
-| Operations manager | See      | See, change, note | See      | See                 |
-| Inventory manager  | See      | See               | Change   | Change              |
-| Marketing analyst  | See      | No                | See      | No                  |
-| Support agent      | No       | See, note         | See      | No                  |
-| Viewer (demo)      | See      | See               | See      | See                 |
+| Role               | Overview | Orders            | Products | Stock and locations | Customers      |
+| ------------------ | -------- | ----------------- | -------- | ------------------- | -------------- |
+| Workspace owner    | See      | See, change, note | Change   | Change              | See, tag, note |
+| Operations manager | See      | See, change, note | See      | See                 | See, tag, note |
+| Inventory manager  | See      | See               | Change   | Change              | No             |
+| Marketing analyst  | See      | No                | See      | No                  | No             |
+| Support agent      | No       | See, note         | See      | No                  | See, tag, note |
+| Viewer             | See      | See               | See      | See                 | See, no email  |
 
 The API enforces this table. The web app only follows it, and opens the first screen a role can use.
 
@@ -30,6 +30,25 @@ An order has three separate states: the order itself, its payment and its fulfil
 | Add note         | Any order, imported ones included  | Internal only                                                      |
 
 If more was paid than the lowered total, the order says so. Refunds are not part of this version.
+
+The fulfillment queue lists paid orders with items left, oldest first, with what is reserved for them and where. It can be narrowed to one location.
+
+## Customers
+
+- The list shows name, tags, orders, net sales and latest order, and never an email. Search finds names, emails and order numbers.
+- A customer page has the same figures, every order, tags, internal notes and a history. Orders and net sales follow the metric definitions below.
+- Groups are returning (two or more sales), one order, and no sales.
+
+## Demo shop
+
+Tarnwood Home sells the same products and stock as in AXIS, at `/shop/tarnwood-home`.
+
+1. The cart stays on the device and holds products and quantities, never prices.
+2. Checkout asks for no name, address or card. The visitor chooses whether the simulated payment is approved or declined.
+3. An approved order is placed, paid and reserved in one step, and appears in AXIS under a made-up shopper. A declined one leaves nothing.
+4. The receipt follows the order while it is sent or cancelled in AXIS.
+
+The shop asks once whether visits and advertising may be measured. Both are off until chosen, the choice can be changed at the bottom of every page, and ordering never depends on it. Nothing is measured yet. Phase 5 will use the choice.
 
 ## Products and stock
 
@@ -58,4 +77,4 @@ Days follow the store's own time zone. The comparison is the period of equal len
 
 ## Demo
 
-Tarnwood is an invented homeware business with a US store in dollars and a Dhaka store in taka. A second workspace, Northgate, exists to prove isolation. The demo clock is fixed at 30 November 2026, 22:00 UTC, so figures never drift. Demo visitors share one read-only account and get a 60 minute session.
+Tarnwood is an invented homeware business with a US store in dollars and a Dhaka store in taka. A second workspace, Northgate, exists to prove isolation. The demo clock is fixed at 30 November 2026, 22:00 UTC, so figures never drift. Each demo visitor gets a private copy for 60 minutes with every permission, and it is deleted afterwards. When all copies are in use, visitors share a read-only one.

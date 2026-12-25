@@ -6,21 +6,22 @@ Every commerce document has a `workspaceId`, and every unique or listing index s
 | -------------------- | ---------------------------------------------------- | ---------------------------------------------------------- |
 | `users`              | People. The demo account has no password             | email                                                      |
 | `sessions`           | Hashed token, expiry, revocation                     | token hash                                                 |
-| `workspaces`         | Tenant, and the fixed clock for demo data            | slug                                                       |
+| `workspaces`         | Tenant, the fixed clock, and the end of a demo copy  | slug, except demo copies                                   |
 | `memberships`        | One role per person and workspace                    | workspace, user                                            |
 | `stores`             | One currency and time zone each                      | workspace, slug                                            |
 | `channels`           | Where orders come from                               | workspace, store, type                                     |
 | `locations`          | Where stock is kept                                  | workspace, code                                            |
 | `products`           | Catalogue                                            | workspace, store, slug                                     |
-| `variants`           | SKU and price                                        | workspace, store, SKU                                      |
+| `variants`           | SKU, price and picture                               | workspace, store, SKU                                      |
 | `inventoryBalances`  | On hand, reserved, reorder point                     | workspace, store, variant, location                        |
-| `customers`          | Invented people at `example.test`                    | workspace, store, email                                    |
+| `customers`          | Invented people at `example.test`, with tags         | workspace, store, email                                    |
 | `orders`             | Lines, totals and three states                       | workspace, store, number, and channel with external number |
 | `inventoryMovements` | One entry per stock change, with the levels after it | none, entries are only added                               |
 | `reservations`       | Stock held for one order line                        | workspace, order, variant, location                        |
 | `fulfillments`       | What was sent, with a simulated tracking number      | none                                                       |
 | `payments`           | Simulated payment of an order                        | workspace, order                                           |
-| `internalNotes`      | Team notes on an order                               | none                                                       |
+| `receipts`           | Hashed link to one shop order                        | token hash                                                 |
+| `internalNotes`      | Team notes on an order or a customer                 | none                                                       |
 | `auditLogs`          | Who changed what                                     | none, entries are only added                               |
 | `counters`           | Next order number                                    | workspace, store                                           |
 | `idempotencyKeys`    | Request key, fingerprint and result, for 7 days      | workspace, key                                             |
@@ -33,4 +34,6 @@ Every commerce document has a `workspaceId`, and every unique or listing index s
 - Lines keep the title, SKU and price from the time of the order.
 - Unknown fields are rejected on write.
 - The movements of a stock balance add up to its on hand and reserved figures, and its open reservations add up to what is reserved. The app, the seed check and the tests all verify this.
-- Records are archived or closed, not deleted.
+- Records are archived or closed, not deleted. Only an ended demo copy is deleted, as a whole.
+- A demo copy keeps the slug of its original. People reach a workspace through their membership, so the same address opens each visitor's own copy.
+- A customer's totals are never stored. They are calculated from the orders.

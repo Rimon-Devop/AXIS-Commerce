@@ -20,6 +20,12 @@
 
 In the browser, tests that read figures run first on untouched data. Tests that change data run after them, each on its own products.
 
+## Shop and demo copies
+
+`shop.test.ts` tries changed totals, extra price fields, discounts, unknown and archived products, a declined payment and missing stock. After each refusal the number of orders, payments, reservations, movements, receipts, customers and history entries must be unchanged. It also sends eight orders at once for three units, and one order four times.
+
+`demo.test.ts` compares a private copy with the original, changes one and checks the others, and counts every collection before a copy opens and after it is removed.
+
 ## Still to come
 
-Idempotent checkout (Phase 3), consent (Phase 5), signed webhooks and retries (Phase 6), a second browser and performance (Phase 7).
+Consent for events (Phase 5), signed webhooks and retries (Phase 6), a second browser and performance (Phase 7).
