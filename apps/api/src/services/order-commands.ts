@@ -224,12 +224,14 @@ export async function insertOrder(
   tx: ClientSession,
   order: {
     store: StoreDoc;
-    channel: 'manual' | 'storefront';
+    channel: 'manual' | 'storefront' | 'csv';
     customer: { customerId: mongoose.Types.ObjectId; customerName: string };
     basket: Basket;
     confirm: boolean;
     /** Refuses the order when the buyer was shown another total. */
     expectedTotalMinor?: number;
+    /** Where an order from a file comes from and when it was placed. */
+    imported?: { externalId: string; orderedAt: Date };
   },
 ): Promise<{ _id: mongoose.Types.ObjectId; currency: Currency; totalMinor: number }> {
   const { store, confirm } = order;
@@ -266,6 +268,7 @@ export async function insertOrder(
         currency: store.currency,
         ...orderFields(basket, order.basket.discountPercent),
         orderedAt: scope.now(),
+        ...order.imported,
       },
     ],
     tx,
@@ -276,7 +279,11 @@ export async function insertOrder(
     action: confirm ? 'order.confirmed' : 'order.drafted',
     resourceType: 'order',
     resourceId: _id,
-    summary: confirm ? 'Order placed and stock reserved' : 'Draft saved',
+    summary: order.imported
+      ? 'Imported from a file and stock reserved'
+      : confirm
+        ? 'Order placed and stock reserved'
+        : 'Draft saved',
   });
   return { _id, currency: store.currency as Currency, totalMinor };
 }
