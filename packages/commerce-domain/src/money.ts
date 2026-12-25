@@ -69,3 +69,12 @@ export function formatMinor(amount: number, currency: Currency, locale = 'en-US'
     assertMinor(amount) / 10 ** exponent,
   );
 }
+
+/** Reads "24", "24.5" or "24.50". Returns null for anything else. */
+export function parseMinor(text: string, currency: Currency): number | null {
+  const { exponent } = CURRENCIES[currency];
+  const match = /^(\d{1,9})(?:\.(\d+))?$/.exec(text.trim());
+  const fraction = match?.[2] ?? '';
+  if (!match || fraction.length > exponent) return null;
+  return Number(match[1]) * 10 ** exponent + Number(fraction.padEnd(exponent, '0') || 0);
+}
