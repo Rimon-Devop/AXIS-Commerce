@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import compression from 'compression';
 import express, { type Express } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
@@ -123,6 +124,8 @@ export function createApp(
 
   if (options.webRoot && existsSync(path.join(options.webRoot, 'index.html'))) {
     const root = path.resolve(options.webRoot);
+    // Pages and code only. Answers of the API hold secrets, and packing those can reveal them.
+    app.use(compression());
     app.use(
       '/assets',
       express.static(path.join(root, 'assets'), { immutable: true, maxAge: '1y' }),
