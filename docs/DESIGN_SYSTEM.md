@@ -50,6 +50,14 @@ The drawer also opens beside the icons, for switching workspace. Tables drop the
 - Channel bars share one colour and one scale. A chosen channel keeps its colour and the others turn grey.
 - Report tables keep their first column in view and scroll inside their panel. On phones each row becomes a card.
 
+## Event stream
+
+- The axis returns as time: what the browser reported stands above it, what the server knew hangs below. A dark line through the axis is one event that arrived twice.
+- Results differ by shape and colour: filled circle, hollow circle, square, triangle. Events of one moment pile up instead of hiding each other.
+- The list under the stream holds the same events for the keyboard and for screen readers.
+- Tables with a panel beside them follow the width of their own panel, not of the window, and turn into cards when it is narrow.
+- A blue band says "Simulated" on every screen of this module.
+
 ## Demo shop
 
 The shop is a different brand, so a visitor always knows which side of the counter they are on. It shares form behaviour and dialogs with AXIS and nothing visible. Its files are in `apps/web/src/shop`, its values in the `.shop` rules.

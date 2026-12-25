@@ -4,14 +4,14 @@ AXIS gives a small retail team one place to see what sold, what is waiting and w
 
 ## People and access
 
-| Role               | Overview | Orders            | Products | Stock and locations | Customers      | Sales and reports             |
-| ------------------ | -------- | ----------------- | -------- | ------------------- | -------------- | ----------------------------- |
-| Workspace owner    | See      | See, change, note | Change   | Change              | See, tag, note | See, export                   |
-| Operations manager | See      | See, change, note | See      | See                 | See, tag, note | See, export                   |
-| Inventory manager  | See      | See               | Change   | Change              | No             | See                           |
-| Marketing analyst  | See      | No                | See      | No                  | No             | See, export, no single orders |
-| Support agent      | No       | See, note         | See      | No                  | See, tag, note | No                            |
-| Viewer             | See      | See               | See      | See                 | See, no email  | See                           |
+| Role               | Overview | Orders            | Products | Stock and locations | Customers      | Sales and reports             | Pixels and events |
+| ------------------ | -------- | ----------------- | -------- | ------------------- | -------------- | ----------------------------- | ----------------- |
+| Workspace owner    | See      | See, change, note | Change   | Change              | See, tag, note | See, export                   | See, change       |
+| Operations manager | See      | See, change, note | See      | See                 | See, tag, note | See, export                   | No                |
+| Inventory manager  | See      | See               | Change   | Change              | No             | See                           | No                |
+| Marketing analyst  | See      | No                | See      | No                  | No             | See, export, no single orders | See, change       |
+| Support agent      | No       | See, note         | See      | No                  | See, tag, note | No                            | No                |
+| Viewer             | See      | See               | See      | See                 | See, no email  | See                           | No                |
 
 The API enforces this table. The web app only follows it, and opens the first screen a role can use.
 
@@ -58,7 +58,26 @@ Tarnwood Home sells the same products and stock as in AXIS, at `/shop/tarnwood-h
 3. An approved order is placed, paid and reserved in one step, and appears in AXIS under a made-up shopper. A declined one leaves nothing.
 4. The receipt follows the order while it is sent or cancelled in AXIS.
 
-The shop asks once whether visits and advertising may be measured. Both are off until chosen, the choice can be changed at the bottom of every page, and ordering never depends on it. Nothing is measured yet. Phase 5 will use the choice.
+The shop asks once whether visits and advertising may be measured. Both are off until chosen, the choice can be changed at the bottom of every page, and ordering never depends on it.
+
+## Pixels and events
+
+**Everything here is simulated.** Events stay in AXIS, and no advertising service is contacted.
+
+- The shop reports five events: page view, product view, add to cart, start of checkout and purchase. It reports nothing before a yes. A visitor who takes a yes back also stops what is still waiting.
+- A **source** receives events. It has its own list of events, its own consent rule and can be paused. One kind stores events in AXIS, the other imitates a Meta pixel and can be told to fail.
+- A purchase is known to the server and to the browser. Both copies share an ID and count as one event. Its value is the merchandise after discounts from the order itself. A reload adds a repeat and nothing else.
+- The **event stream** shows browser arrivals above the time axis and server arrivals below. The inspector shows the arrivals, the consent, every try and the exact content.
+- A failed delivery is repeated three times by itself and can then be tried again by hand.
+- A **test** sends an invented event down the same path to one source.
+
+| Figure         | Meaning                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| Visits by step | Visits with a delivered event at this step or a later one. Blocked, failed, waiting and test events are out |
+| Purchase value | Merchandise after discounts of the orders behind delivered purchases, without shipping or tax               |
+| Repeats        | Copies that arrived again. They are shown and never counted                                                 |
+
+Sales and the funnel differ on purpose: Sales has every order, the funnel only those of visitors who agreed. An imported store has no events, because AXIS never sees its visitors.
 
 ## Products and stock
 

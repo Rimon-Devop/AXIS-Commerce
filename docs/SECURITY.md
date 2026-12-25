@@ -17,6 +17,12 @@
 | Personal data              | The shop has no field for a name, address or card, and refuses unknown fields. Lists show no email, and viewers never see one                           |
 | Data taken in files        | Separate export permission, the same checks as on screen, 60 files per address in 15 minutes, 10,000 rows at most, an entry per file, no customer names |
 | Formulas in files          | Text starting with `=`, `+`, `-` or `@`, also after spaces or control characters, gets an apostrophe                                                    |
+| Tracking without consent   | Nothing leaves the browser before a yes. The server checks again on arrival and before each try. A no keeps only the decision                           |
+| False conversions          | A purchase counts only from the checkout transaction, with the value of the order. Values from the browser are refused                                  |
+| Counting twice             | Unique event and delivery per occurrence, and a delivery is claimed before it is tried                                                                  |
+| Data in events             | Fixed fields only. No address, link, browser name, IP address, receipt or order number in what a source gets                                            |
+| Foreign code or receivers  | A source cannot hold a script, an address or a token, and the content security policy allows only our own origin                                        |
+| Flood of events            | 20 per request, 300 requests per address in 15 minutes, 3,000 events per demo copy                                                                      |
 | Demo misuse                | A private copy per visitor, 40 at once, 300 changes each, 10 opened and 30 orders per address in 15 minutes, deleted after 60 minutes                   |
 | Changing imported data     | Refused by the API for every order, product and stock command                                                                                           |
 | Untraceable changes        | Every command writes who, what and when in the same transaction                                                                                         |
@@ -33,6 +39,8 @@
 - There is no password reset, email verification, second factor or session list.
 - When all demo copies are in use, visitors share a read-only workspace and cannot order until one is free.
 - A demo copy that has ended is unreachable at once. Its data is deleted within five minutes, or when the next copy opens.
+- A visitor can report clicks that never happened in their own copy. Only purchases are proven by the server.
+- Events have no deletion period of their own yet. A real shop would need one.
 - Anyone with the link to a receipt can open it until its workspace ends. It names no person.
 - An exported file is outside the control of AXIS once it is downloaded.
 - Expired sessions stop working immediately, but MongoDB deletes them within about a minute.

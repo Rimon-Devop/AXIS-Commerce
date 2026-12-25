@@ -6,8 +6,8 @@
 | 1     | Foundation, sign-in, tenant isolation, Overview    | Approved         |
 | 2     | Orders, catalogue and inventory                    | Approved         |
 | 3     | Demo storefront, simulated checkout, customers     | Approved         |
-| 4     | Sales analytics and reports                        | Ready for review |
-| 5     | Pixels, tracking events and consent                | Not started      |
+| 4     | Sales analytics and reports                        | Approved         |
+| 5     | Pixels, tracking events and consent                | Ready for review |
 | 6     | Integrations, webhooks and automation              | Not started      |
 | 7     | Full review, public introduction, release proposal | Not started      |
 | 8     | Optional extensions                                | Not started      |

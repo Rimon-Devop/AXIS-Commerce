@@ -28,6 +28,14 @@ In the browser, tests that read figures run first on untouched data. Tests that 
 
 `demo.test.ts` compares a private copy with the original, changes one and checks the others, and counts every collection before a copy opens and after it is removed.
 
+## Tracking
+
+`tracking.test.ts` runs every answer to the privacy question against both kinds of source, and tries events from before a yes, after a no and with an outdated version. It sends five copies at the same moment, a purchase the server does not know, a purchase from another visit, and prices, links and scripts as extra fields. It lets a source fail once and always, runs three dispatchers at once, interrupts one, and pauses a source while an event waits. A spy proves that nothing connects to another host.
+
+The funnel, the arrivals and the purchase value are compared with Python, which reads values from the order lines.
+
+In the browser, `events.spec.ts` records every request of a visit. It checks that a visitor who says no sends none, that no price or link leaves the page, and follows one purchase into the stream, the inspector, the order and the funnel.
+
 ## Still to come
 
-Consent for events (Phase 5), signed webhooks and retries (Phase 6), a second browser and performance (Phase 7).
+Signed webhooks and retries (Phase 6), a second browser and performance (Phase 7).

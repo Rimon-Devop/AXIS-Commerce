@@ -9,7 +9,7 @@ Browser ── React app ── /api/v1 ── Express
                                      └─ Mongoose ── MongoDB replica set
 ```
 
-One process serves the API and, in production, the built web app from the same origin. A worker for retries and automation arrives in Phase 6.
+One process serves the API and, in production, the built web app from the same origin. A timer in the API process repeats failed event deliveries. A worker takes that over in Phase 6.
 
 ## A request
 
@@ -52,6 +52,23 @@ Shop ── receipt token ── state of the same order after AXIS changes it
 ```
 
 Manual orders and shop orders share the code that numbers, prices and reserves them. The shop runs with a `WorkspaceScope` that has no permissions. Its visitors order in a workspace they belong to, which for demo visitors is their private copy.
+
+## A tracking event
+
+```text
+Shop, after a yes ── name, ID, products ──┐
+                                          ├─ one event ── one delivery per source ── consent, paused, event on?
+Checkout transaction ── value of order ───┘                      │                          │
+                                                                 ├─ blocked, with the reason
+                                                                 └─ simulator ── delivered, or queued for a retry
+```
+
+- `apps/web/src/shop/tracking.ts` is the only code in the shop that reports anything. It knows five events and no other receiver than AXIS.
+- `services/tracking.ts` stores and joins arrivals. A purchase from the browser is accepted only if the server already has it, from the same visit.
+- `services/dispatch.ts` claims a delivery, checks consent and the source again, tries, and plans the next try after 15 seconds, 1 minute and 4 minutes, each up to a fifth later. After four tries it stops. A person can add tries up to ten.
+- `services/events.ts` reads the stream, the inspector and the funnel. Only delivered events that are not tests count in the funnel.
+
+[META_ADAPTER.md](META_ADAPTER.md) says what a real connection would need.
 
 ## Demo copies
 

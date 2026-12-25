@@ -4,7 +4,7 @@ A multi-channel commerce back office: orders, stock and sales in one workspace. 
 
 ![The demo shop at 1440 pixels](docs/evidence/shop-1440.png)
 
-**Status: Phase 4 of 7.** The Overview, sales, orders, fulfillment, products, inventory, customers and reports with CSV export work against a real database, and a demo shop sends its orders into them. Pixels and integrations are planned and appear in the app only as labelled plain text. All data is invented. No payment, store, ad account or email provider is connected.
+**Status: Phase 5 of 7.** The Overview, sales, orders, fulfillment, products, inventory, customers, reports with CSV export, and pixels and events work against a real database, and a demo shop sends its orders and consented events into them. Integrations are planned and appear in the app only as labelled plain text. All data is invented. No payment, store, ad account or email provider is connected, and event delivery is simulated.
 
 ## Run it
 
@@ -46,7 +46,7 @@ pnpm seed
 pnpm dev
 ```
 
-Open http://localhost:5173 and choose **Open the demo**. You get a private copy that you can change, deleted when you leave or after an hour. The demo shop is at http://localhost:5173/shop/tarnwood-home. An order placed there appears in AXIS with its stock on hold. To work on the original data, sign in as `owner@example.test` with the password that `pnpm seed` printed.
+Open http://localhost:5173 and choose **Open the demo**. You get a private copy that you can change, deleted when you leave or after an hour. The demo shop is at http://localhost:5173/shop/tarnwood-home. An order placed there appears in AXIS with its stock on hold. Say yes to its privacy question to watch your visit arrive under **Pixels and events**. To work on the original data, sign in as `owner@example.test` with the password that `pnpm seed` printed.
 
 To run the production build instead, set `APP_ORIGIN=http://localhost:4000`, then run `pnpm build` and `pnpm start`.
 
@@ -56,7 +56,7 @@ To run the production build instead, set `APP_ORIGIN=http://localhost:4000`, the
 | ----------------------- | ------------------------------------------------------------------- |
 | `pnpm lint`             | ESLint, formatting, and that `docs/openapi.json` matches the routes |
 | `pnpm typecheck`        | API, web and end-to-end code                                        |
-| `pnpm test`             | Money, dates, metrics, CSV, formatting and filters                  |
+| `pnpm test`             | Money, dates, metrics, consent, CSV, formatting and filters         |
 | `pnpm test:integration` | API on a real MongoDB replica set                                   |
 | `pnpm test:e2e`         | Built app in Chromium. Run `pnpm build` first                       |
 | `pnpm fixtures`         | Recalculates expected totals in Python. Needs Python 3.9 or newer   |
@@ -77,7 +77,7 @@ docs                      Design, architecture and evidence
 
 ## Documentation
 
-[Product](docs/PRODUCT.md), [design system](docs/DESIGN_SYSTEM.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [API](docs/API_CONTRACTS.md), [security](docs/SECURITY.md), [tests](docs/TEST_PLAN.md), [assets](docs/ASSET_REGISTER.md), [roadmap](docs/ROADMAP.md), [decisions](docs/DECISIONS.md), results of [Phase 1](docs/evidence/PHASE_1.md), [Phase 2](docs/evidence/PHASE_2.md), [Phase 3](docs/evidence/PHASE_3.md) and [Phase 4](docs/evidence/PHASE_4.md).
+[Product](docs/PRODUCT.md), [design system](docs/DESIGN_SYSTEM.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [API](docs/API_CONTRACTS.md), [security](docs/SECURITY.md), [what a real Meta adapter needs](docs/META_ADAPTER.md), [tests](docs/TEST_PLAN.md), [assets](docs/ASSET_REGISTER.md), [roadmap](docs/ROADMAP.md), [decisions](docs/DECISIONS.md), results of [Phase 1](docs/evidence/PHASE_1.md), [Phase 2](docs/evidence/PHASE_2.md), [Phase 3](docs/evidence/PHASE_3.md), [Phase 4](docs/evidence/PHASE_4.md) and [Phase 5](docs/evidence/PHASE_5.md).
 
 ## Author
 

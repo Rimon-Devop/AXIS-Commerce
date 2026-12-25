@@ -34,3 +34,14 @@
 32. **An export is a `POST`.** It leaves an entry in the history, so it needs the same protection as other writes and cannot be started by a link.
 33. **Too long is refused.** A file that ends early looks complete and gives wrong totals.
 34. **Weeks are counted from the first chosen day**, not from Monday, so both periods split the same way. A shorter last week is named under the chart.
+35. **One record per event, one per delivery.** An event keeps every arrival, and each source gets its own delivery. Unique indexes make a second one impossible, also when copies arrive at the same moment.
+36. **AXIS joins the copies itself.** The service behind a source gets one event and does not have to recognise duplicates.
+37. **The purchase event is saved with the order**, in the same transaction. There is no order without its event and no event without its order. The browser can only confirm it.
+38. **Without consent only the decision is kept.** A blocked purchase has a random ID and no value, order or visit. The team sees how often it happens and nothing about whom.
+39. **Consent is asked again.** The purposes changed from "nothing is measured yet" to real measurement inside the demo, so an earlier yes no longer counts.
+40. **Two kinds of source.** The AXIS event store needs a yes to visits, the simulated Meta pixel a yes to advertising. A rule can be made stricter, never weaker.
+41. **Failures can be chosen.** A source accepts, fails once or always fails, so retries can be shown without a real service.
+42. **Events wait in the tab** until the visitor has a private copy. Looking around still costs no database space, and nobody writes to the shared showcase.
+43. **Retries run in the API process** every five seconds until the worker arrives in Phase 6. Each try is claimed first, so several processes can share the work.
+44. **Event time moves on.** The demo clock stands still, so events use the time since the copy was made. Otherwise a whole visit would happen in one instant.
+45. **No campaign links (UTM).** The plan leaves them optional. Without real campaigns they would only show invented results.
