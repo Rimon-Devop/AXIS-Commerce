@@ -3,6 +3,7 @@ import { createApp } from './app';
 import { loadConfig } from './config';
 import { connect, createIndexes, disconnect } from './db/connect';
 import { logger } from './logger';
+import { removeExpiredCopies } from './services/demo';
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -15,6 +16,10 @@ async function main(): Promise<void> {
     if (error) throw error;
     logger.info({ port: config.PORT, demo: config.DEMO_MODE }, 'API ready');
   });
+  // Copies are also removed whenever a new one is opened. This catches quiet days.
+  setInterval(() => {
+    removeExpiredCopies().catch((err: unknown) => logger.error({ err }, 'Demo cleanup failed'));
+  }, 5 * 60_000).unref();
   const stop = () => {
     server.close(() => void disconnect().then(() => process.exit(0)));
     setTimeout(() => process.exit(1), 10_000).unref();

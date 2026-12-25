@@ -98,7 +98,8 @@ export function Login() {
           )}
           <h1 className="text-2xl">Look around the demo</h1>
           <p className="mt-2 text-muted">
-            A sample homeware business with invented customers and orders. Nothing can be changed.
+            A sample homeware business with invented customers and orders. You get your own copy to
+            change, and it is deleted when you leave.
           </p>
           <button
             type="button"

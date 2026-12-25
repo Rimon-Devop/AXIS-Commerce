@@ -197,6 +197,10 @@ function Drawer({ session, workspace }: { session: Session; workspace: Workspace
   );
 }
 
+/** The visitor's own time, because it is about their session. */
+const clock = (instant: string) =>
+  new Date(instant).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
 function AccountMenu({ session }: { session: Session }) {
   const signOut = useMutation({
     mutationFn: () => post('/auth/logout'),
@@ -228,8 +232,12 @@ function AccountMenu({ session }: { session: Session }) {
         <>
           <div className="px-2.5 pt-2 pb-2.5">
             <p className="font-semibold">{session.user.displayName}</p>
-            <p className="text-[13px] break-all text-muted">
-              {session.user.email ?? 'Shared demo account, read-only'}
+            <p className="text-[13px] break-words text-muted">
+              {session.demo === 'shared'
+                ? 'Shared demo, read-only'
+                : session.demo
+                  ? `Your own copy. It is deleted at ${clock(session.expiresAt)}, or when you leave.`
+                  : session.user.email}
             </p>
           </div>
           <button

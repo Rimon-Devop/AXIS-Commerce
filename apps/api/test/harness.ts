@@ -22,7 +22,12 @@ export const makeApp = (env: NodeJS.ProcessEnv = {}, options: AppOptions = {}) =
       DEMO_MODE: 'true',
       ...env,
     }),
-    { signInLimit: 10_000, requestLimit: 100_000, ...options },
+    {
+      signInLimit: 10_000,
+      demoLimit: 10_000,
+      requestLimit: 100_000,
+      ...options,
+    },
   );
 
 /** Each test file gets its own seeded database on the shared replica set. */
@@ -38,12 +43,20 @@ export function useSeededDatabase(): void {
 
 type App = ReturnType<typeof makeApp>['app'];
 
-export async function signIn(app: App, email: string) {
-  const response = await request(app)
-    .post('/api/v1/auth/login')
-    .set('Origin', ORIGIN)
-    .send({ email, password: PASSWORD })
-    .expect(200);
+export const signIn = async (app: App, email: string) =>
+  user(
+    app,
+    await request(app)
+      .post('/api/v1/auth/login')
+      .set('Origin', ORIGIN)
+      .send({ email, password: PASSWORD })
+      .expect(200),
+  );
+
+export const openDemo = async (app: App) =>
+  user(app, await request(app).post('/api/v1/demo/sessions').set('Origin', ORIGIN).send({}));
+
+function user(app: App, response: request.Response) {
   const cookie = (response.headers['set-cookie']?.[0] ?? '').split(';')[0] as string;
   const session = response.body as Session;
   const write =

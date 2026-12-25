@@ -31,7 +31,7 @@ import { registerOrderRoutes } from './orders';
 export function registerRoutes(api: Api, auth: AuthService, config: Config): void {
   /** A new sign-in always gets a new token, and the old one stops working. */
   const begin = async (req: Request, res: Response, session: ActiveSession) => {
-    if (req.session) await auth.revoke(req.session.token);
+    if (req.session) await auth.revoke(req.session);
     setSessionCookie(res, config, session);
     return auth.describe(session);
   };
@@ -45,8 +45,15 @@ export function registerRoutes(api: Api, auth: AuthService, config: Config): voi
   api.public(
     'post',
     '/demo/sessions',
-    { summary: 'Start a read-only demo session', response: sessionSchema },
-    async ({ req, res }) => begin(req, res, await auth.startDemo()),
+    {
+      summary: 'Open a private demo copy, or the read-only demo when all copies are in use',
+      response: sessionSchema,
+    },
+    async ({ req, res }) =>
+      // Asking twice keeps the copy, so its orders are still there.
+      req.session?.demo === 'private'
+        ? auth.describe(req.session)
+        : begin(req, res, await auth.startDemo()),
   );
   api.session(
     'get',
@@ -55,7 +62,7 @@ export function registerRoutes(api: Api, auth: AuthService, config: Config): voi
     ({ session }) => auth.describe(session),
   );
   api.session('post', '/auth/logout', { summary: 'End this session' }, async ({ session, res }) => {
-    await auth.revoke(session.token);
+    await auth.revoke(session);
     setSessionCookie(res, config, null);
     return undefined;
   });

@@ -17,6 +17,8 @@ export interface AppOptions {
   webRoot?: string;
   /** Sign-in attempts per address in 15 minutes. */
   signInLimit?: number;
+  /** Demo copies opened per address in 15 minutes. */
+  demoLimit?: number;
   requestLimit?: number;
 }
 
@@ -69,7 +71,8 @@ export function createApp(
         throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Wait a few minutes.');
       },
     });
-  v1.use(['/auth/login', '/demo/sessions'], limit(options.signInLimit ?? 20, 15));
+  v1.use('/auth/login', limit(options.signInLimit ?? 20, 15));
+  v1.use('/demo/sessions', limit(options.demoLimit ?? 10, 15));
   v1.use(limit(options.requestLimit ?? 600, 1));
   v1.use(express.json({ limit: '32kb' }));
   v1.use(loadSession(auth, config));

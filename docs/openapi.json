@@ -86,7 +86,18 @@
                       "additionalProperties": false
                     },
                     "demo": {
-                      "type": "boolean"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "private",
+                            "shared"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "expiresAt": {
                       "type": "string",
@@ -203,7 +214,7 @@
     },
     "/demo/sessions": {
       "post": {
-        "summary": "Start a read-only demo session",
+        "summary": "Open a private demo copy, or the read-only demo when all copies are in use",
         "description": "Access: public.",
         "security": [],
         "parameters": [],
@@ -235,7 +246,18 @@
                       "additionalProperties": false
                     },
                     "demo": {
-                      "type": "boolean"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "private",
+                            "shared"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "expiresAt": {
                       "type": "string",
@@ -383,7 +405,18 @@
                       "additionalProperties": false
                     },
                     "demo": {
-                      "type": "boolean"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "private",
+                            "shared"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "expiresAt": {
                       "type": "string",

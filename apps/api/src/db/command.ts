@@ -4,6 +4,8 @@ import { HttpError } from '../http/errors';
 import type { WorkspaceScope } from './scope';
 
 const KEY_DAYS = 7;
+/** Changes one private demo copy accepts, so nobody can fill the database. */
+export const DEMO_WRITE_LIMIT = 300;
 
 /** Runs all steps or none. Conflicting transactions are retried by the driver. */
 export async function transact<T>(run: (tx: ClientSession) => Promise<T>): Promise<T> {
@@ -71,6 +73,13 @@ export async function runOnce(
     return await transact(async (tx) => {
       const done = await earlier(tx);
       if (done) return done;
+      if (scope.workspace.demoCopy && (await scope.count('Command', {})) >= DEMO_WRITE_LIMIT) {
+        throw new HttpError(
+          429,
+          'DEMO_LIMIT',
+          'This demo copy has reached its limit of changes. Leave the demo and open a new one.',
+        );
+      }
       const expiresAt = new Date(Date.now() + KEY_DAYS * 86_400_000);
       // Written first, so a simultaneous repeat waits here before touching anything else.
       const [id] = await scope.insert('Command', [{ key, requestHash, expiresAt }], tx);

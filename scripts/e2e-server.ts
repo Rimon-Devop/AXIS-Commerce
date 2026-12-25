@@ -20,10 +20,16 @@ const config = loadConfig({
   MONGODB_URI: mongo.getUri('e2e'),
   SESSION_SECRET: 'only-used-by-the-end-to-end-server-000',
   DEMO_MODE: 'true',
+  DEMO_MAX_COPIES: '200',
 });
 await connect(config.MONGODB_URI);
 await loadSeed(buildSeed(await hashPassword(E2E_PASSWORD)));
-const { app } = createApp(config, { webRoot, signInLimit: 10_000, requestLimit: 100_000 });
+const { app } = createApp(config, {
+  webRoot,
+  signInLimit: 10_000,
+  demoLimit: 10_000,
+  requestLimit: 100_000,
+});
 const server = app.listen(E2E_PORT, '127.0.0.1');
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {

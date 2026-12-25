@@ -27,7 +27,8 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 export const sessionSchema = z.object({
   user: z.object({ displayName: z.string(), email: z.string().nullable() }),
-  demo: z.boolean(),
+  /** `private` is a visitor's own copy, `shared` is read-only. Null for real accounts. */
+  demo: z.enum(['private', 'shared']).nullable(),
   expiresAt: instant,
   csrfToken: z.string(),
   workspaces: z.array(z.object({ slug, name: z.string(), role: z.enum(ROLES) })),

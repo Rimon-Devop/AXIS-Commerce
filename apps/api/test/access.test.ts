@@ -10,10 +10,12 @@ import {
   StoreModel,
   Variant,
 } from '../src/db/models';
-import { makeApp, ORIGIN, signIn, useSeededDatabase } from './harness';
+import { makeApp, openDemo, ORIGIN, signIn, useSeededDatabase } from './harness';
 
 useSeededDatabase();
 const { app, routes } = makeApp();
+/** Without private copies, the demo is the shared read-only workspace. */
+const readOnly = makeApp({ DEMO_MAX_COPIES: '0' }).app;
 
 const PERIOD = 'from=2026-11-01&to=2026-11-30';
 type Resource = 'order' | 'product' | 'variant' | 'balance' | 'location';
@@ -160,17 +162,9 @@ describe.each(workspaceRoutes)('$method $path', (route) => {
   });
 
   it.runIf(route.method !== 'get')('refuses the read-only demo', async () => {
-    const response = await request(app)
-      .post('/api/v1/demo/sessions')
-      .set('Origin', ORIGIN)
-      .send({});
-    const cookie = (response.headers['set-cookie']?.[0] ?? '').split(';')[0] as string;
-    const path = route.suffix.replace(':id', '0'.repeat(24));
-    const agent = request(app);
-    await agent[route.method as 'post'](`/api/v1/workspaces/tarnwood${path}`)
-      .set({ Cookie: cookie, Origin: ORIGIN, 'X-CSRF-Token': response.body.csrfToken })
-      .send({})
-      .expect(403);
+    const demo = await openDemo(readOnly);
+    expect(demo.session.demo).toBe('shared');
+    await call(demo, route, 'tarnwood').expect(403);
   });
 });
 

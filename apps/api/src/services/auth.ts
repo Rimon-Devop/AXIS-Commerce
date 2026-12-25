@@ -7,6 +7,7 @@ import { Membership, SessionModel, User, WorkspaceModel, type WorkspaceDoc } fro
 import { WorkspaceScope } from '../db/scope';
 import { HttpError, notFound } from '../http/errors';
 import { DEMO_EMAIL } from '../seed/data';
+import { createDemoCopy, endDemoCopy } from './demo';
 
 const SESSION_HOURS = 12;
 
@@ -15,6 +16,8 @@ export const hashPassword = (password: string) =>
   hash(password, { memoryCost: 19_456, timeCost: 2, parallelism: 1 });
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+const demoKind = (demo: boolean, email: string): Session['demo'] =>
+  demo ? (email === DEMO_EMAIL ? 'shared' : 'private') : null;
 let decoyHash: Promise<string> | undefined;
 
 export interface ActiveSession {
@@ -22,7 +25,7 @@ export interface ActiveSession {
   userId: string;
   displayName: string;
   email: string | null;
-  demo: boolean;
+  demo: Session['demo'];
   expiresAt: Date;
 }
 
@@ -41,11 +44,14 @@ export class AuthService {
   }
 
   async startDemo(): Promise<ActiveSession> {
-    const user = this.config.DEMO_MODE
-      ? await User.findOne({ emailNormalized: DEMO_EMAIL, accountStatus: 'active' }).lean()
-      : null;
+    if (!this.config.DEMO_MODE) throw notFound('The demo is not available here.');
+    const minutes = this.config.DEMO_SESSION_TTL_MINUTES;
+    const expiresAt = new Date(Date.now() + minutes * 60_000);
+    const user =
+      (await createDemoCopy(expiresAt, this.config.DEMO_MAX_COPIES)) ??
+      (await User.findOne({ emailNormalized: DEMO_EMAIL, accountStatus: 'active' }).lean());
     if (!user) throw notFound('The demo is not available here.');
-    return this.start(user, true, this.config.DEMO_SESSION_TTL_MINUTES);
+    return this.start(user, true, minutes);
   }
 
   private async start(
@@ -61,7 +67,7 @@ export class AuthService {
       userId: String(user._id),
       displayName: user.displayName,
       email: demo ? null : user.emailNormalized,
-      demo,
+      demo: demoKind(demo, user.emailNormalized),
       expiresAt,
     };
   }
@@ -82,13 +88,14 @@ export class AuthService {
       userId: String(user._id),
       displayName: user.displayName,
       email: session.demo ? null : user.emailNormalized,
-      demo: session.demo,
+      demo: demoKind(session.demo, user.emailNormalized),
       expiresAt: session.expiresAt,
     };
   }
 
-  async revoke(token: string): Promise<void> {
-    await SessionModel.updateOne({ tokenHash: sha256(token) }, { revokedAt: new Date() });
+  async revoke(session: ActiveSession): Promise<void> {
+    await SessionModel.updateOne({ tokenHash: sha256(session.token) }, { revokedAt: new Date() });
+    if (session.demo === 'private') await endDemoCopy(session.userId);
   }
 
   csrfToken(token: string): string {
@@ -120,20 +127,21 @@ export class AuthService {
     };
   }
 
-  /** Unknown workspaces and workspaces without a membership look the same. */
+  /**
+   * Looks only among the visitor's own workspaces, because demo copies share
+   * a slug. Unknown workspaces and those of others look the same.
+   */
   async scope(
     session: ActiveSession,
     workspaceSlug: string,
     requestId: string,
   ): Promise<WorkspaceScope> {
-    const workspace = await WorkspaceModel.findOne({ slug: workspaceSlug }).lean<WorkspaceDoc>();
-    const membership =
-      workspace &&
-      (await Membership.findOne({
-        workspaceId: workspace._id,
-        userId: session.userId,
-        state: 'active',
-      }).lean());
+    const memberships = await Membership.find({ userId: session.userId, state: 'active' }).lean();
+    const workspace = await WorkspaceModel.findOne({
+      _id: mongoose.trusted({ $in: memberships.map((m) => m.workspaceId) }),
+      slug: workspaceSlug,
+    }).lean<WorkspaceDoc>();
+    const membership = workspace && memberships.find((m) => m.workspaceId.equals(workspace._id));
     if (!workspace || !membership) throw notFound('Workspace not found.');
     const role = membership.role as Role;
     return new WorkspaceScope(workspace, role, new Set(ROLE_PERMISSIONS[role]), {

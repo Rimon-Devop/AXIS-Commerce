@@ -121,12 +121,12 @@ describe('demo', () => {
   const start = (target = app) =>
     request(target).post('/api/v1/demo/sessions').set('Origin', ORIGIN).type('json');
 
-  it('opens a short viewer session without an email', async () => {
+  it('opens a short session without an email', async () => {
     const response = await start().expect(200);
     expect(response.body).toMatchObject({
-      demo: true,
+      demo: 'private',
       user: { email: null },
-      workspaces: [{ slug: 'tarnwood', role: 'viewer' }],
+      workspaces: [{ slug: 'tarnwood', role: 'owner' }],
     });
     const minutes = (Date.parse(response.body.expiresAt) - Date.now()) / 60_000;
     expect(minutes).toBeGreaterThan(59);

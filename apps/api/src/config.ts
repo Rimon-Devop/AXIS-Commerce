@@ -12,6 +12,8 @@ const schema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     DEMO_MODE: flag.default(false),
     DEMO_SESSION_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
+    /** Private demo copies at one time. Visitors beyond that share a read-only workspace. */
+    DEMO_MAX_COPIES: z.coerce.number().int().min(0).max(500).default(40),
     INTEGRATION_MODE: z.literal('simulated').default('simulated'),
     // No live provider exists yet, so the only accepted value is false.
     ALLOW_LIVE_PROVIDER_ACTIONS: z.literal('false').default('false'),

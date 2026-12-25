@@ -1,0 +1,49 @@
+import { randomBytes } from 'node:crypto';
+import mongoose, { type Model } from 'mongoose';
+import { Membership, SessionModel, User, WorkspaceModel } from '../db/models';
+import { TENANT_MODELS } from '../db/scope';
+import { buildDemoCopy } from '../seed/data';
+import { insertSeed } from '../seed/load';
+
+const { trusted } = mongoose;
+const expired = () => ({ demoCopy: true, expiresAt: trusted({ $lte: new Date() }) });
+
+/**
+ * Gives a visitor a workspace of their own, so nothing they do reaches the
+ * showcase or another visitor. Returns null when every copy is in use.
+ */
+export async function createDemoCopy(expiresAt: Date, limit: number) {
+  await removeExpiredCopies();
+  if ((await WorkspaceModel.countDocuments({ demoCopy: true })) >= limit) return null;
+  const data = buildDemoCopy(randomBytes(9).toString('hex'), expiresAt);
+  await insertSeed(data);
+  return User.findById(data.users[0]?._id).orFail().lean();
+}
+
+/** Ends a copy now. Its data goes with the next cleanup. */
+export async function endDemoCopy(userId: string): Promise<void> {
+  const memberships = await Membership.find({ userId }).lean();
+  await WorkspaceModel.updateMany(
+    { _id: trusted({ $in: memberships.map((m) => m.workspaceId) }), demoCopy: true },
+    { expiresAt: new Date() },
+  );
+}
+
+/** Safe to run twice at once. The workspace goes last, so an interrupted run is finished later. */
+export async function removeExpiredCopies(): Promise<number> {
+  const workspaces = await WorkspaceModel.find(expired()).select('_id').limit(50).lean();
+  for (const { _id: workspaceId } of workspaces) {
+    const members = await Membership.find({ workspaceId }).lean();
+    const users = trusted({ $in: members.map((member) => member.userId) });
+    await Promise.all([
+      ...Object.values(TENANT_MODELS).map((model) =>
+        (model as unknown as Model<unknown>).deleteMany({ workspaceId }),
+      ),
+      SessionModel.deleteMany({ userId: users }),
+      User.deleteMany({ _id: users }),
+    ]);
+    await Membership.deleteMany({ workspaceId });
+    await WorkspaceModel.deleteOne({ _id: workspaceId });
+  }
+  return workspaces.length;
+}
