@@ -19,3 +19,5 @@ export type ShopScenario = (typeof SHOP_SCENARIOS)[number];
 
 /** Which jobs a list shows. */
 export const JOB_FILTERS = ['attention', 'waiting', 'done'] as const;
+
+export const MIN_PASSWORD = 12;

@@ -21,6 +21,7 @@ export * from './choices';
 export * from './integrations';
 export * from './orders';
 export * from './sales';
+export * from './settings';
 export * from './shop';
 export * from './tracking';
 export { MAX_RANGE_DAYS, type Comparison } from './common';
@@ -60,6 +61,8 @@ export const workspaceSchema = z.object({
   demo: z.boolean(),
   role: z.enum(ROLES),
   permissions: z.array(z.enum(PERMISSIONS)),
+  /** The store this person wants to see first. */
+  defaultStore: slug.nullable(),
   /** The clock used for "now". Demo data uses a fixed moment. */
   now: instant,
   stores: z.array(
