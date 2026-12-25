@@ -9,7 +9,7 @@ Browser ── React app ── /api/v1 ── Express
                                      └─ Mongoose ── MongoDB replica set
 ```
 
-One process serves the API and, in production, the built web app from the same origin. A timer in the API process repeats failed event deliveries. A worker takes that over in Phase 6.
+One process serves the API and, in production, the built web app from the same origin. A second process, the worker, does everything that waits: webhooks, syncs, imports, alerts, daily summaries and repeated event deliveries. They share only the database.
 
 ## A request
 
@@ -69,6 +69,32 @@ Checkout transaction ── value of order ───┘                      │
 - `services/events.ts` reads the stream, the inspector and the funnel. Only delivered events that are not tests count in the funnel.
 
 [META_ADAPTER.md](META_ADAPTER.md) says what a real connection would need.
+
+## Background work
+
+```text
+Other shop ── signed webhook ── check the bytes ── inbox + job, one transaction ── 200
+Person ────── sync, import ──── change + job, one transaction ─────────────────── 200
+                                                    │
+                               worker ── claim ── work ── result + end of job, one transaction
+                                                    │
+                                                    ├─ may work later: wait, try again, at most four times
+                                                    └─ cannot work, or tries used up: stop and alert people
+```
+
+- `services/jobs.ts` adds a job in the transaction of the change that needs it. There is no job without its cause and no cause without its job.
+- `worker/engine.ts` claims a job by raising its claim number, so exactly one worker gets it. The claim lasts 60 seconds and is renewed. If a worker falls silent, another one counts the try as lost and goes on. A worker that wakes up later can save nothing, because its claim number is old.
+- Jobs of one shop run one after another. Different shops do not wait for each other.
+- A job in several steps saves its position with each step. A sync stores its cursor with each page, an import its next order.
+- `services/source-orders.ts` is the one way into AXIS for orders of another shop, whether they come by webhook or by sync. It compares the time of the last change and a fingerprint, so repeated and late news change nothing.
+- A sync reads the catalogue, then every order changed since ten minutes before the cursor. Reading more than needed costs nothing, because it changes nothing.
+- `SIGTERM` lets the worker finish what it began.
+
+[WOOCOMMERCE_ADAPTER.md](WOOCOMMERCE_ADAPTER.md) describes the adapter and what is not verified.
+
+## An order file
+
+The upload is kept as text rows for a day. A check reads it with the chosen columns and shows what would happen, without saving an order. Confirming works only if the result is still the same. The worker then creates one order per transaction through the same code as manual orders. A unique index on store and order number makes a second one impossible.
 
 ## Demo copies
 

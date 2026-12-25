@@ -79,6 +79,20 @@ The shop asks once whether visits and advertising may be measured. Both are off 
 
 Sales and the funnel differ on purpose: Sales has every order, the funnel only those of visitors who agreed. An imported store has no events, because AXIS never sees its visitors.
 
+## Other shops
+
+- Tarnwood Dhaka gets its orders and stock from another shop, which is simulated inside AXIS. The other shop stays in charge: AXIS reads and never writes back.
+- News arrives by webhook. A sync finds what webhooks missed, by hand or every 15, 60 or 360 minutes.
+- **Unchanged** means that AXIS already had it. **Refused** means that it cannot be recorded correctly, with the reason. A refused order is missing from all figures until it is repaired in the shop.
+- **Activity** lists everything done in the background with each try. **Stopped** work needs a person, who can try again or close it.
+- **Automations** has two rules, low-stock alerts and a daily summary. Both speak only inside AXIS.
+
+## Order files
+
+- Each line is one product. Lines with the same order number make one order. An order with one bad line is refused as a whole, and the others go on.
+- Prices, shipping and tax come from AXIS. Stock is reserved, so an order without enough stock is refused.
+- An order number is imported once per store, whatever file it comes in.
+
 ## Products and stock
 
 - A product has one or more variants, each with its own SKU and price. SKUs never change. Placed orders keep the price they were placed at.

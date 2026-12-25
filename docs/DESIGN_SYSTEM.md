@@ -58,6 +58,14 @@ The drawer also opens beside the icons, for switching workspace. Tables drop the
 - Tables with a panel beside them follow the width of their own panel, not of the window, and turn into cards when it is narrow.
 - A blue band says "Simulated" on every screen of this module.
 
+## Background work
+
+- Every state has a word, a colour and an icon. Red is for what stopped, grey for what was ignored or closed on purpose.
+- An attempt timeline shows the waits between tries as distance on the same line, and its dashed end says what comes next.
+- What the simulated shop can do is written as plain sentences in a list, apart from the real actions at the top.
+- A blue band says "Simulated" wherever another shop appears.
+- A count beside a menu entry is shown only when it asks for something.
+
 ## Demo shop
 
 The shop is a different brand, so a visitor always knows which side of the counter they are on. It shares form behaviour and dialogs with AXIS and nothing visible. Its files are in `apps/web/src/shop`, its values in the `.shop` rules.

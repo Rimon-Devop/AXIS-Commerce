@@ -15,6 +15,7 @@ All paths start with `/api/v1`. Workspace paths start with `/workspaces/{workspa
 | `POST /public/stores/{slug}/checkout`                                                                                           | session                                        |
 | `POST /public/stores/{slug}/events`                                                                                             | session                                        |
 | `GET /public/orders/{receiptToken}`                                                                                             | public                                         |
+| `POST /webhooks/woocommerce/{address}`                                                                                          | signature                                      |
 | `GET …`                                                                                                                         | `workspace:read`                               |
 | `GET …/dashboard/summary`                                                                                                       | `overview:read`                                |
 | `GET …/dashboard/series`                                                                                                        | `overview:read`                                |
@@ -31,6 +32,15 @@ All paths start with `/api/v1`. Workspace paths start with `/workspaces/{workspa
 | `GET …/reports/exports`, `POST …/reports/exports`                                                                               | `reports:export`, and `orders:read` for orders |
 | `GET …/pixel-configs`, `…/tracking/diagnostics`, `…/tracking/events`, `…/tracking/events/{id}`, `…/tracking/funnel`             | `pixels:read`                                  |
 | `POST …/pixel-configs`, `PATCH …/pixel-configs/{id}`, `POST …/pixel-configs/{id}/test`, `POST …/tracking/deliveries/{id}/retry` | `pixels:write`                                 |
+| `GET …/integrations`, `…/integrations/{id}`                                                                                     | `integrations:read`                            |
+| `PATCH …/integrations/{id}`                                                                                                     | `integrations:write`                           |
+| `POST …/integrations/{id}/test`, `/sync`, `/scenarios`                                                                          | `integrations:run`                             |
+| `GET …/imports`, `…/imports/{id}`, `POST …/imports`, `…/imports/{id}/check`, `/commit`                                          | `imports:write`                                |
+| `GET …/activity`, `…/activity/{id}`, `…/automations`                                                                            | `activity:read`                                |
+| `POST …/activity/{id}/retry`, `/close`                                                                                          | `activity:retry`                               |
+| `PATCH …/automations`                                                                                                           | `automations:write`                            |
+| `GET …/notifications`                                                                                                           | `workspace:read`, only alerts for the own role |
+| `POST …/notifications/{id}/read`                                                                                                | `notifications:write`                          |
 | `GET …/customers`, `…/customers/{id}`                                                                                           | `customers:read`                               |
 | `PATCH …/customers/{id}/tags`, `POST …/customers/{id}/notes`                                                                    | `customers:write`                              |
 | `GET …/products`, `…/products/{id}`, `…/variants`                                                                               | `products:read`                                |
@@ -58,7 +68,13 @@ The shop reports up to 20 events at once, each with an ID, its age in millisecon
 
 `POST …/reports/exports` answers with a CSV file: UTF-8 with a byte order mark, amounts as plain decimals, shares and changes in percent. It takes the filters of `reports/table` without paging.
 
-Refusals with their own code include `INSUFFICIENT_STOCK`, `INVALID_TRANSITION`, `PAYMENT_REQUIRED`, `SOURCE_OWNED` for imported records, `ARCHIVED`, `LOCATION_CLOSED`, `LOCATION_IN_USE`, `PRICES_CHANGED`, `PAYMENT_DECLINED`, `EXPORT_TOO_LARGE`, `DEMO_COPY_NEEDED` and `DEMO_LIMIT`.
+`POST …/imports` takes the file itself as `text/csv`, with `store` and `name` in the address. It is the only write in a workspace that is not JSON. `check` returns a fingerprint of the result, and `commit` must send it back.
+
+The webhook address takes any content, because its signature covers the exact bytes. It answers 200 with `accepted`, `duplicate`, `ignored` or `pong`, 401 for a wrong signature and 404 for an unknown or paused address.
+
+There is no route to add an integration. The plan names one, but it would need an address and keys of a real shop, and connecting one is not approved.
+
+Refusals with their own code include `INSUFFICIENT_STOCK`, `INVALID_TRANSITION`, `PAYMENT_REQUIRED`, `SOURCE_OWNED` for imported records, `ARCHIVED`, `LOCATION_CLOSED`, `LOCATION_IN_USE`, `PRICES_CHANGED`, `PAYMENT_DECLINED`, `EXPORT_TOO_LARGE`, `ALREADY_RUNNING`, `PAUSED`, `BAD_SIGNATURE`, `DEMO_COPY_NEEDED` and `DEMO_LIMIT`.
 
 Every error has the same shape:
 

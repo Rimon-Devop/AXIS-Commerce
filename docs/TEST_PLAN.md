@@ -36,6 +36,16 @@ The funnel, the arrivals and the purchase value are compared with Python, which 
 
 In the browser, `events.spec.ts` records every request of a visit. It checks that a visitor who says no sends none, that no price or link leaves the page, and follows one purchase into the stream, the inspector, the order and the funnel.
 
+## Integrations and background work
+
+`woocommerce.test.ts` runs the documented example order through the adapter, checks signatures, and lets the HTTP client talk to small local servers that are slow, broken, redirecting, too large or inside a private network.
+
+`integrations.test.ts` sends signed, forged, repeated, late and out-of-order webhooks. It lets the shop time out, limit requests and refuse, stops a sync between two pages, takes a job away from a worker that then comes back, and starts several workers at once. After a sync the figures must equal those of Python, which works them out from the raw data. A spy proves that nothing connects to another host.
+
+`imports.test.ts` checks every refusal of a file, confirms two files with the same order together, and stops an import halfway. `automations.test.ts` follows one product down, up and down again, and compares the daily summary with the dashboard.
+
+In the browser, `integrations.spec.ts` follows a valid, a repeated, a late, a lost, a forged and an unusable webhook from the shop to the order, the activity and the alert.
+
 ## Still to come
 
-Signed webhooks and retries (Phase 6), a second browser and performance (Phase 7).
+A second browser and performance (Phase 7).

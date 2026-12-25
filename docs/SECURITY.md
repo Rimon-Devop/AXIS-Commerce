@@ -23,6 +23,14 @@
 | Data in events             | Fixed fields only. No address, link, browser name, IP address, receipt or order number in what a source gets                                            |
 | Foreign code or receivers  | A source cannot hold a script, an address or a token, and the content security policy allows only our own origin                                        |
 | Flood of events            | 20 per request, 300 requests per address in 15 minutes, 3,000 events per demo copy                                                                      |
+| Forged webhooks            | HMAC over the exact bytes, compared in constant time before parsing. Unknown and paused addresses answer the same                                       |
+| Repeated or late webhooks  | One message per delivery ID, and an older state never replaces a newer one                                                                              |
+| Flood of webhooks          | 300 per address and minute, a size limit, no compressed bodies                                                                                          |
+| Reaching inside a network  | The app contacts no shop. The tested client takes approved hosts over HTTPS only, checks the connected address and follows no redirect                  |
+| Changing another shop      | The adapter sends only `GET`                                                                                                                            |
+| Data from another shop     | A fixed list of fields. Addresses and phone numbers are dropped before saving, names and emails after use                                               |
+| Harmful order files        | 256 KB, 500 lines, UTF-8 text only, 30 per address in 15 minutes. Prices come from the catalogue, and a demo takes only invented addresses              |
+| Work done twice or lost    | Jobs are saved with their cause, claimed by number and finished in one transaction                                                                      |
 | Demo misuse                | A private copy per visitor, 40 at once, 300 changes each, 10 opened and 30 orders per address in 15 minutes, deleted after 60 minutes                   |
 | Changing imported data     | Refused by the API for every order, product and stock command                                                                                           |
 | Untraceable changes        | Every command writes who, what and when in the same transaction                                                                                         |
@@ -40,6 +48,8 @@
 - When all demo copies are in use, visitors share a read-only workspace and cannot order until one is free.
 - A demo copy that has ended is unreachable at once. Its data is deleted within five minutes, or when the next copy opens.
 - A visitor can report clicks that never happened in their own copy. Only purchases are proven by the server.
+- Webhook secrets of the simulated shop are derived from `SESSION_SECRET`. A real shop would need its own stored one.
+- A webhook that failed keeps the customer's name and email until it is repeated or closed.
 - Events have no deletion period of their own yet. A real shop would need one.
 - Anyone with the link to a receipt can open it until its workspace ends. It names no person.
 - An exported file is outside the control of AXIS once it is downloaded.

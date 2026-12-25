@@ -42,6 +42,18 @@
 40. **Two kinds of source.** The AXIS event store needs a yes to visits, the simulated Meta pixel a yes to advertising. A rule can be made stricter, never weaker.
 41. **Failures can be chosen.** A source accepts, fails once or always fails, so retries can be shown without a real service.
 42. **Events wait in the tab** until the visitor has a private copy. Looking around still costs no database space, and nobody writes to the shared showcase.
-43. **Retries run in the API process** every five seconds until the worker arrives in Phase 6. Each try is claimed first, so several processes can share the work.
+43. **Retries run in the API process** every five seconds until the worker arrives in Phase 6. Since then the worker runs them. Each try is claimed first, so several processes can share the work.
 44. **Event time moves on.** The demo clock stands still, so events use the time since the copy was made. Otherwise a whole visit would happen in one instant.
 45. **No campaign links (UTM).** The plan leaves them optional. Without real campaigns they would only show invented results.
+46. **MongoDB is the queue.** A job is saved in the transaction that causes it, which no separate queue could offer. The load of this app does not need one.
+47. **A claim number decides who owns a job.** Time alone cannot: a worker that slept would believe its lease is still good.
+48. **Failures are sorted.** What waiting may repair is tried four times. What it cannot repair stops at once, so people hear of it in seconds.
+49. **One unusable order does not stop a sync.** It is counted and named, and the rest goes on.
+50. **Late news is compared by the shop's own time of change**, not by arrival.
+51. **The next page starts from the last change**, not from a page number. Orders that change during a sync would otherwise shift the pages and be skipped.
+52. **No form for a real shop.** A field for an address and keys that must not be used would be a control that does nothing. The screen says what is missing instead.
+53. **Things can happen in the simulated shop.** Buttons cause a new, repeated, late, lost, forged or unusable message. The messages take the same path as real ones, with a real signature.
+54. **A file never sets a price.** A different price refuses the order, so a file cannot become a way around the catalogue.
+55. **Alerts stay inside AXIS.** Sending email or SMS needs a service and approval.
+56. **A low-stock alert needs a recovery before the next one**, so stock moving around its limit does not flood anybody.
+57. **No n8n workflow.** The plan allows one only after separate approval. The worker covers every rule of this phase.
