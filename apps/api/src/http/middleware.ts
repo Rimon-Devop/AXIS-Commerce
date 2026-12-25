@@ -68,6 +68,9 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Sign-in routes replace the session, so an old token must not block them. */
 const NO_TOKEN = new Set(['/auth/login', '/demo/sessions']);
 
+/** Open to strangers with an invitation. Somebody signed in still needs their token. */
+const NO_SESSION = new Set(['/invites/lookup', '/invites/accept']);
+
 /** The one route that takes a file. A page elsewhere cannot send this type unasked. */
 const isUpload = (req: Request) =>
   /^\/workspaces\/[^/]+\/imports$/.test(req.path) && !!req.is('text/csv');
@@ -83,6 +86,7 @@ export function protectWrites(auth: AuthService, config: Config): RequestHandler
       throw new HttpError(415, 'UNSUPPORTED_TYPE', 'Send JSON.');
     }
     if (NO_TOKEN.has(req.path)) return next();
+    if (!req.session && NO_SESSION.has(req.path)) return next();
     if (!req.session) throw unauthenticated();
     if (!auth.csrfMatches(req.session.token, req.get('x-csrf-token'))) {
       throw new HttpError(403, 'CSRF_REJECTED', 'Reload the page and try again.');

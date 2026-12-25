@@ -30,6 +30,7 @@ import { registerIntegrationRoutes } from './integrations';
 import { registerInventoryRoutes } from './inventory';
 import { registerOrderRoutes } from './orders';
 import { registerReportRoutes } from './reports';
+import { registerSettingsRoutes } from './settings';
 import { registerShopRoutes } from './shop';
 import { registerTrackingRoutes } from './tracking';
 
@@ -128,6 +129,7 @@ export function registerRoutes(api: Api, auth: AuthService, config: Config): voi
   registerCustomerRoutes(api);
   registerReportRoutes(api);
   registerTrackingRoutes(api, config);
+  registerSettingsRoutes(api, auth, config);
   registerShopRoutes(api, config);
   registerIntegrationRoutes(api, config);
 }

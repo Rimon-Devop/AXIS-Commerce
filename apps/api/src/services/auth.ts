@@ -11,6 +11,14 @@ import { createDemoCopy, endDemoCopy } from './demo';
 
 const SESSION_HOURS = 12;
 
+/**
+ * People invited to a demo copy get an account inside that copy only. Two
+ * visitors can so invite the same invented address without meeting each other.
+ */
+export const accountEmail = (workspace: WorkspaceDoc, email: string) =>
+  workspace.demoCopy ? `copy-${String(workspace._id)}:${email}` : email;
+export const shownEmail = (stored: string) => stored.replace(/^copy-[0-9a-f]{24}:/, '');
+
 /** Argon2id with OWASP's recommended minimum cost. */
 export const hashPassword = (password: string) =>
   hash(password, { memoryCost: 19_456, timeCost: 2, parallelism: 1 });
@@ -21,6 +29,7 @@ const demoKind = (demo: boolean, email: string): Session['demo'] =>
 let decoyHash: Promise<string> | undefined;
 
 export interface ActiveSession {
+  id: string;
   token: string;
   userId: string;
   displayName: string;
@@ -43,6 +52,13 @@ export class AuthService {
     return this.start(user, false, SESSION_HOURS * 60);
   }
 
+  /** For somebody who just accepted an invitation. It never outlives a demo copy. */
+  async startFor(userId: mongoose.Types.ObjectId, until: Date | null): Promise<ActiveSession> {
+    const user = await User.findById(userId).orFail().lean();
+    const left = until ? Math.floor((until.getTime() - Date.now()) / 60_000) : Infinity;
+    return this.start(user, false, Math.max(1, Math.min(left, SESSION_HOURS * 60)));
+  }
+
   async startDemo(): Promise<ActiveSession> {
     if (!this.config.DEMO_MODE) throw notFound('The demo is not available here.');
     const minutes = this.config.DEMO_SESSION_TTL_MINUTES;
@@ -61,12 +77,15 @@ export class AuthService {
   ): Promise<ActiveSession> {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + minutes * 60_000);
-    await SessionModel.create({ tokenHash: sha256(token), userId: user._id, demo, expiresAt });
+    const { _id } = await SessionModel.create({
+      ...{ tokenHash: sha256(token), userId: user._id, demo, expiresAt },
+    });
     return {
+      id: String(_id),
       token,
       userId: String(user._id),
       displayName: user.displayName,
-      email: demo ? null : user.emailNormalized,
+      email: demo ? null : shownEmail(user.emailNormalized),
       demo: demoKind(demo, user.emailNormalized),
       expiresAt,
     };
@@ -84,10 +103,11 @@ export class AuthService {
     const user = await User.findOne({ _id: session.userId, accountStatus: 'active' }).lean();
     if (!user) return null;
     return {
+      id: String(session._id),
       token,
       userId: String(user._id),
       displayName: user.displayName,
-      email: session.demo ? null : user.emailNormalized,
+      email: session.demo ? null : shownEmail(user.emailNormalized),
       demo: demoKind(session.demo, user.emailNormalized),
       expiresAt: session.expiresAt,
     };

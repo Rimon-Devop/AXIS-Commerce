@@ -30,7 +30,7 @@ import { HttpError, notFound } from '../http/errors';
 import type { Handler } from '../worker/engine';
 import { enqueue } from './jobs';
 import { insertOrder, insertPayment, stockPlaces } from './order-commands';
-import { requireNative, requireStore } from './shared';
+import { isInvented, requireNative, requireStore } from './shared';
 
 const { trusted } = mongoose;
 const LISTED = 20;
@@ -136,9 +136,6 @@ export async function uploadImport(
   });
 }
 
-/** Demo data must stay invented, so only addresses that can never exist are taken. */
-const RESERVED = /(?:\.|@)(?:test|example|invalid)$|@example\.(?:com|net|org)$/;
-
 function readDay(text: string): string | null {
   const day = /^(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2}.*)?$/.exec(text)?.[1];
   return day && isDayKey(day) ? day : null;
@@ -214,7 +211,7 @@ async function plan(
     const email = cell(first, 'email').toLowerCase();
     if (email.length > 254 || !z.email().safeParse(email).success) {
       refuse(first.line, 'The email address is not valid.');
-    } else if (scope.workspace.demo && !RESERVED.test(email)) {
+    } else if (scope.workspace.demo && !isInvented(email)) {
       refuse(first.line, 'The demo only takes invented addresses that end in .test or .example.');
     }
     const name = cell(first, 'name') || 'Imported customer';

@@ -5,6 +5,7 @@ import {
   Customer,
   EventDelivery,
   ImportRun,
+  Invitation,
   Integration,
   InventoryBalance,
   JobModel,
@@ -39,7 +40,10 @@ type Resource =
   | 'integration'
   | 'job'
   | 'notification'
-  | 'import';
+  | 'import'
+  | 'store'
+  | 'member'
+  | 'invitation';
 /** Every workspace route: which query it needs and what its `:id` or its source refers to. */
 const ROUTES: Record<string, { store?: string; source?: string; id?: Resource }> = {
   'get ': {},
@@ -118,6 +122,15 @@ const ROUTES: Record<string, { store?: string; source?: string; id?: Resource }>
   'get /imports/:id': { id: 'import' },
   'post /imports/:id/check': { id: 'import' },
   'post /imports/:id/commit': { id: 'import' },
+  'get /settings': {},
+  'patch /settings': {},
+  'patch /stores/:id': { id: 'store' },
+  'patch /preferences': {},
+  'get /members': {},
+  'patch /members/:id': { id: 'member' },
+  'post /invitations': {},
+  'post /invitations/:id/withdraw': { id: 'invitation' },
+  'get /audit-log': {},
 };
 const PREFIX = '/workspaces/:workspaceSlug';
 const workspaceRoutes = routes
@@ -184,9 +197,15 @@ beforeAll(async () => {
         ...{ audience: 'workspace:read', target },
       }),
       import: await ImportRun.create({ ...file, headers: ['a', 'b'], rowCount: 1 }),
+      store,
+      member: await Membership.findOne({ ...own, role: 'owner' }),
+      invitation: await Invitation.create({
+        ...{ ...own, email: 'new@example.test', role: 'support', invitedBy: 'Test' },
+        expiresAt: new Date(Date.now() + 60_000),
+      }),
     };
     for (const [name, row] of Object.entries(added)) {
-      ids[workspace][name as Resource] = String(row._id);
+      ids[workspace][name as Resource] = String(row?._id);
     }
   }
 });
@@ -344,6 +363,17 @@ it('refuses writes to records of another workspace, with valid input', async () 
   const mapping = { order: 0, email: 1, sku: 2, quantity: 3 };
   await user.post(`${file}/check`).send({ version: 0, mapping }).expect(404);
   await user.post(`${file}/commit`).send({ version: 0 }).expect(404);
+  const base = '/workspaces/tarnwood';
+  await user.patch(`${base}/stores/${other.store}`).send({ version: 0, name: 'Taken' }).expect(404);
+  await user
+    .patch(`${base}/members/${other.member}`)
+    .send({ version: 0, role: 'support', state: 'active' })
+    .expect(404);
+  await user
+    .post(`${base}/invitations/${other.invitation}/withdraw`)
+    .send({ withdraw: true })
+    .expect(404);
+  await user.patch(`${base}/preferences`).send({ defaultStore: 'northgate-supply' }).expect(404);
   // Foreign records nested in the input of our own records.
   const mine = {
     store: 'tarnwood-home',

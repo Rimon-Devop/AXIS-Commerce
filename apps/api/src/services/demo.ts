@@ -6,6 +6,8 @@ import { buildDemoCopy } from '../seed/data';
 import { insertSeed } from '../seed/load';
 
 const { trusted } = mongoose;
+/** Memberships lead to the people of a copy, so they are deleted after everything else. */
+const CONTENTS = Object.entries(TENANT_MODELS).filter(([name]) => name !== 'Membership');
 const expired = () => ({ demoCopy: true, expiresAt: trusted({ $lte: new Date() }) });
 
 /**
@@ -36,7 +38,7 @@ export async function removeExpiredCopies(): Promise<number> {
     const members = await Membership.find({ workspaceId }).lean();
     const users = trusted({ $in: members.map((member) => member.userId) });
     await Promise.all([
-      ...Object.values(TENANT_MODELS).map((model) =>
+      ...CONTENTS.map(([, model]) =>
         (model as unknown as Model<unknown>).deleteMany({ workspaceId }),
       ),
       SessionModel.deleteMany({ userId: users }),

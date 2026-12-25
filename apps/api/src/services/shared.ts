@@ -47,3 +47,7 @@ export function afterCursor(value: string | undefined, field: string) {
     throw new HttpError(400, 'INVALID_CURSOR', 'This page link is no longer valid.');
   }
 }
+
+/** Demo data must stay invented, so only addresses that can never exist are taken. */
+export const isInvented = (email: string) =>
+  /(?:\.|@)(?:test|example|invalid)$|@example\.(?:com|net|org)$/.test(email);

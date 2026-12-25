@@ -2,6 +2,7 @@ import type { ClientSession, Model, PipelineStage, Types } from 'mongoose';
 import type { Permission, Role } from '@axis/contracts';
 import {
   AuditLog,
+  Invitation,
   Channel,
   Command,
   Counter,
@@ -10,6 +11,7 @@ import {
   Fulfillment,
   InventoryBalance,
   Location,
+  Membership,
   Movement,
   Note,
   Order,
@@ -40,6 +42,7 @@ import {
   type ShopRecordDoc,
   type SyncRunDoc,
   type AuditDoc,
+  type InvitationDoc,
   type BalanceDoc,
   type ChannelDoc,
   type CommandDoc,
@@ -48,6 +51,7 @@ import {
   type EventDeliveryDoc,
   type FulfillmentDoc,
   type LocationDoc,
+  type MembershipDoc,
   type MovementDoc,
   type NoteDoc,
   type OrderDoc,
@@ -65,6 +69,7 @@ import {
 /** Everything that belongs to one workspace. */
 export const TENANT_MODELS = {
   AuditLog,
+  Invitation,
   Channel,
   Command,
   Counter,
@@ -73,6 +78,7 @@ export const TENANT_MODELS = {
   Fulfillment,
   InventoryBalance,
   Location,
+  Membership,
   Movement,
   Note,
   Order,
@@ -98,6 +104,7 @@ type TenantModel = keyof typeof TENANT_MODELS;
 
 interface Docs {
   AuditLog: AuditDoc;
+  Invitation: InvitationDoc;
   Channel: ChannelDoc;
   Command: CommandDoc;
   Counter: CounterDoc;
@@ -106,6 +113,7 @@ interface Docs {
   Fulfillment: FulfillmentDoc;
   InventoryBalance: BalanceDoc;
   Location: LocationDoc;
+  Membership: MembershipDoc;
   Movement: MovementDoc;
   Note: NoteDoc;
   Order: OrderDoc;

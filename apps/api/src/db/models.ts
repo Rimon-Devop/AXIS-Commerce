@@ -80,6 +80,9 @@ const workspaceSchema = new Schema(
     referenceAt: { type: Date, default: null },
     /** A visitor's private copy. It keeps the slug of its original and is deleted when it expires. */
     demoCopy: { type: Boolean, default: false, required: true },
+    version: { ...whole(0), default: 0 },
+    /** Raised by every change to the team, so two owners cannot remove each other at once. */
+    teamVersion: { ...whole(0), default: 0 },
     expiresAt: { type: Date, default: null },
   },
   options,
@@ -93,11 +96,29 @@ const membershipSchema = new Schema(
     userId: id('User'),
     role: { type: String, enum: ROLES, required: true },
     state: { type: String, enum: ['active', 'suspended'], default: 'active', required: true },
+    /** The store this person wants to see first. */
+    defaultStoreId: { type: Schema.Types.ObjectId, ref: 'Store', default: null },
+    version: { ...whole(0), default: 0 },
   },
   options,
 );
 membershipSchema.index({ workspaceId: 1, userId: 1 }, { unique: true });
 membershipSchema.index({ userId: 1 });
+
+/** The link itself is never stored. It is derived from the ID and the server's secret. */
+const invitationSchema = new Schema(
+  {
+    workspaceId,
+    email: text,
+    role: { type: String, enum: ROLES, required: true },
+    state: { type: String, enum: ['open', 'used', 'withdrawn'], default: 'open', required: true },
+    invitedBy: text,
+    /** Real time, also in demo data. */
+    expiresAt: { type: Date, required: true },
+  },
+  options,
+);
+invitationSchema.index({ workspaceId: 1, state: 1, email: 1 });
 
 // Commerce. Every document below belongs to exactly one workspace.
 const storeSchema = new Schema(
@@ -116,6 +137,7 @@ const storeSchema = new Schema(
     shopOpen: { type: Boolean, default: false, required: true },
     /** Imported stores only. Written by the simulator in demo data. */
     lastSyncAt: { type: Date, default: null },
+    version: { ...whole(0), default: 0 },
   },
   options,
 );
@@ -388,6 +410,10 @@ export const AUDITED = [
   'import',
   'automation',
   'job',
+  'workspace',
+  'store',
+  'member',
+  'invitation',
 ] as const;
 /** Written with every change and never updated or deleted by the application. */
 const auditSchema = new Schema(
@@ -409,6 +435,7 @@ const auditSchema = new Schema(
   { ...options, collection: 'auditLogs' },
 );
 auditSchema.index({ workspaceId: 1, resourceType: 1, resourceId: 1, at: -1, _id: -1 });
+auditSchema.index({ workspaceId: 1, at: -1, _id: -1 });
 
 const counterSchema = new Schema(
   { workspaceId, storeId: id('Store'), prefix: text, orderNumber: whole(0) },
@@ -809,6 +836,7 @@ export const Fulfillment = model('Fulfillment', fulfillmentSchema);
 export const Payment = model('Payment', paymentSchema);
 export const Receipt = model('Receipt', receiptSchema);
 export const Note = model('Note', noteSchema);
+export const Invitation = model('Invitation', invitationSchema);
 export const AuditLog = model('AuditLog', auditSchema);
 export const TrackingSource = model('TrackingSource', sourceSchema);
 export const TrackingEvent = model('TrackingEvent', trackingEventSchema);
@@ -842,6 +870,8 @@ export type FulfillmentDoc = Doc<typeof fulfillmentSchema>;
 export type PaymentDoc = Doc<typeof paymentSchema>;
 export type ReceiptDoc = Doc<typeof receiptSchema>;
 export type NoteDoc = Doc<typeof noteSchema>;
+export type MembershipDoc = Doc<typeof membershipSchema>;
+export type InvitationDoc = Doc<typeof invitationSchema>;
 export type AuditDoc = Doc<typeof auditSchema>;
 export type TrackingSourceDoc = Doc<typeof sourceSchema>;
 export type TrackingEventDoc = Doc<typeof trackingEventSchema>;
