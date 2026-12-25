@@ -262,3 +262,55 @@
     transform: translateY(12px);
   }
 }
+
+/* The demo shop is its own brand and shares only the form behaviour with AXIS. */
+.shop {
+  --color-ink: #1d2a31;
+  --color-muted: #4b5b64;
+  --color-line: #d5dedf;
+  --color-rule: #b9c6c8;
+  --color-field: #74868d;
+  --color-brand: #2f5566;
+  --color-brand-strong: #27495a;
+  --font-shop: 'Familjen Grotesk Variable', system-ui, sans-serif;
+  min-height: 100dvh;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-shop);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.shop :is(h1, h2) {
+  font-family: var(--font-shop);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.shop .buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: #f0b94f;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shop .buy:hover:not(:disabled) {
+  background: #e6a932;
+}
+.shop .buy:disabled {
+  background: #e1e7e8;
+  color: var(--color-muted);
+}
+.shop .control,
+.shop .field {
+  min-height: 46px;
+  font-size: 16px;
+}
+.shop .link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}

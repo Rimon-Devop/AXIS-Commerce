@@ -22,6 +22,13 @@ const EditOrderPage = lazy(async () => ({
 const FulfillmentPage = lazy(() => import('./orders/fulfillment'));
 const CustomersPage = lazy(() => import('./customers/list'));
 const CustomerPage = lazy(() => import('./customers/detail'));
+const ShopLayout = lazy(() => import('./shop/layout'));
+const ShopMissing = lazy(async () => ({ default: (await import('./shop/ui')).Missing }));
+const ShopPage = lazy(() => import('./shop/catalog'));
+const ShopProductPage = lazy(() => import('./shop/product'));
+const CartPage = lazy(() => import('./shop/cart-page'));
+const CheckoutPage = lazy(() => import('./shop/checkout'));
+const ReceiptPage = lazy(() => import('./shop/receipt'));
 const ProductsPage = lazy(() => import('./products/list'));
 const ProductPage = lazy(() => import('./products/detail'));
 const NewProductPage = lazy(() => import('./products/new'));
@@ -81,6 +88,18 @@ const router = createBrowserRouter([
       { path: 'inventory/movements', element: page('movements', <MovementsPage />) },
       { path: 'inventory/locations', element: page('locations', <LocationsPage />) },
       { path: '*', element: <NotFound /> },
+    ],
+  },
+  {
+    path: '/shop/:storeSlug',
+    element: page('the shop', <ShopLayout />),
+    children: [
+      { index: true, element: page('products', <ShopPage />) },
+      { path: 'products/:productSlug', element: page('product', <ShopProductPage />) },
+      { path: 'cart', element: page('cart', <CartPage />) },
+      { path: 'checkout', element: page('checkout', <CheckoutPage />) },
+      { path: 'order/:receiptToken', element: page('receipt', <ReceiptPage />) },
+      { path: '*', element: page('page', <ShopMissing />) },
     ],
   },
   { path: '*', element: <NotFound /> },

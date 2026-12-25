@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Plus, Shapes } from 'lucide-react';
+import { Plus, Shapes, Store } from 'lucide-react';
 import { Link } from 'react-router';
-import type { Products, Store } from '@axis/contracts';
+import type { Products, Store as StoreInfo } from '@axis/contracts';
 import { get } from '../api';
 import { count, money, plural } from '../format';
 import {
@@ -40,7 +40,7 @@ export default function ProductsPage() {
   return <ProductList key={store.slug} store={store} />;
 }
 
-function ProductList({ store }: { store: Store }) {
+function ProductList({ store }: { store: StoreInfo }) {
   const { workspace, api, app, can } = useWorkspace();
   const { get: param, update } = useParamsState();
   const archived = param('status') === 'archived';
@@ -77,6 +77,12 @@ function ProductList({ store }: { store: Store }) {
           value={store.slug}
           onChange={(slug) => update({ store: slug, category: undefined })}
         />
+        {store.shop && (
+          <Link to={`/shop/${store.slug}`} className="control max-sm:flex-1">
+            <Store size={15} aria-hidden />
+            View shop
+          </Link>
+        )}
         {canAdd && (
           <Link
             to={`${app}/products/new?store=${store.slug}`}

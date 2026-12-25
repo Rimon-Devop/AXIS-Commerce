@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef, type FormEvent } from 'react';
-import { Navigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import type { Session } from '@axis/contracts';
 import { loadSession, post, queryClient, SESSION_KEY } from '../api';
 import { Wordmark } from '../ui/logo';
@@ -109,6 +109,9 @@ export function Login() {
           >
             {demo.isPending ? 'Opening demo…' : 'Open the demo'}
           </button>
+          <Link to="/shop/tarnwood-home" className="control mt-2.5 min-h-11 w-full">
+            Visit its shop first
+          </Link>
           {demo.isError && (
             <p role="alert" className="mt-2.5 text-negative">
               {demo.error.message}
