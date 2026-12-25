@@ -1,5 +1,7 @@
 import type { Permission } from '@axis/contracts/permissions';
 import {
+  Activity,
+  Cable,
   ChartLine,
   FileText,
   LayoutDashboard,
@@ -9,6 +11,7 @@ import {
   Truck,
   UsersRound,
   Warehouse,
+  Workflow,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -30,7 +33,10 @@ export const NAVIGATION: NavItem[] = [
   { label: 'Customers', path: 'customers', icon: UsersRound, permission: 'customers:read' },
   { label: 'Reports', path: 'reports', icon: FileText, permission: 'reports:read' },
   { label: 'Pixels and events', path: 'marketing', icon: RadioTower, permission: 'pixels:read' },
+  { label: 'Integrations', path: 'integrations', icon: Cable, permission: 'integrations:read' },
+  { label: 'Activity', path: 'activity', icon: Activity, permission: 'activity:read' },
+  { label: 'Automations', path: 'automations', icon: Workflow, permission: 'activity:read' },
 ];
 
 /** Shown as plain text, never as links. */
-export const PLANNED = ['Integrations and activity'];
+export const PLANNED = ['Settings, team and audit log'];

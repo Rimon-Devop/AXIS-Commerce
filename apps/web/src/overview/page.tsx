@@ -107,6 +107,9 @@ function Dashboard({
     if (kind === 'stock_low' && seesStock) return to('inventory', 'state=low');
     if (kind === 'orders_late' && seesOrders) return to('orders', 'queue=late');
     if (kind === 'payment_pending' && seesOrders) return to('orders', 'queue=unpaid');
+    if (kind === 'sync_stale' && workspace.permissions.includes('integrations:read')) {
+      return `../integrations?store=${store.slug}`;
+    }
     return null;
   };
 

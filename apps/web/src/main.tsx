@@ -39,6 +39,13 @@ const MovementsPage = lazy(() => import('./inventory/movements'));
 const EventsPage = lazy(() => import('./marketing/events'));
 const FunnelPage = lazy(() => import('./marketing/funnel'));
 const SourcesPage = lazy(() => import('./marketing/sources'));
+const IntegrationsPage = lazy(() => import('./integrations/list'));
+const IntegrationPage = lazy(() => import('./integrations/detail'));
+const ImportsPage = lazy(() => import('./integrations/imports'));
+const ImportPage = lazy(() => import('./integrations/import'));
+const ActivityPage = lazy(() => import('./activity/list'));
+const JobPage = lazy(() => import('./activity/job'));
+const AutomationsPage = lazy(() => import('./automations/page'));
 const LocationsPage = lazy(() => import('./inventory/locations'));
 
 /** Sends people to their first workspace, or to sign in. */
@@ -104,6 +111,13 @@ const router = createBrowserRouter([
       { path: 'marketing/events', element: page('events', <EventsPage />) },
       { path: 'marketing/funnel', element: page('the funnel', <FunnelPage />) },
       { path: 'marketing/pixels', element: page('sources', <SourcesPage />) },
+      { path: 'integrations', element: page('integrations', <IntegrationsPage />) },
+      { path: 'integrations/imports', element: page('imports', <ImportsPage />) },
+      { path: 'integrations/imports/:id', element: page('the file', <ImportPage />) },
+      { path: 'integrations/:id', element: page('the integration', <IntegrationPage />) },
+      { path: 'activity', element: page('activity', <ActivityPage />) },
+      { path: 'activity/:id', element: page('the job', <JobPage />) },
+      { path: 'automations', element: page('automations', <AutomationsPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

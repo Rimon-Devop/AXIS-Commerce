@@ -11,7 +11,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router';
-import type { LowStock, OrderQueues, Session, Workspace } from '@axis/contracts';
+import type { Jobs, LowStock, OrderQueues, Session, Workspace } from '@axis/contracts';
 import { ROLE_LABELS } from '@axis/contracts/permissions';
 import { get, loadSession, post, queryClient, SESSION_KEY } from '../api';
 import { pickStore } from '../ui/filters';
@@ -19,6 +19,7 @@ import { Wordmark, Mark } from '../ui/logo';
 import { Popup } from '../ui/popup';
 import { Failed, Loading, Skeleton } from '../ui/states';
 import { Toast } from '../ui/toast';
+import { Alerts } from './alerts';
 import { NAVIGATION, PLANNED } from './navigation';
 
 export interface ShellContext {
@@ -77,7 +78,7 @@ function WorkspaceSwitcher({ session, current }: { session: Session; current: Wo
   );
 }
 
-/** Open orders and stock problems, from the same endpoints as the screens. */
+/** Open orders, stock problems and stopped jobs, from the same endpoints as the screens. */
 function useBadges(workspace: Workspace, store: string | undefined) {
   const { slug, permissions } = workspace;
   const api = `/workspaces/${slug}`;
@@ -91,7 +92,14 @@ function useBadges(workspace: Workspace, store: string | undefined) {
     queryFn: () => get<LowStock>(`${api}/dashboard/low-stock`, { store, limit: '1' }),
     enabled: !!store && permissions.includes('overview:read'),
   });
+  const jobs = useQuery({
+    queryKey: ['jobs', slug, 'badge'],
+    queryFn: () => get<Jobs>(`${api}/activity`, { show: 'attention', limit: '1' }),
+    enabled: permissions.includes('activity:read'),
+    refetchInterval: 10_000,
+  });
   return {
+    activity: [jobs.data?.counts.attention, 'need attention'],
     orders: [queues.data?.open, 'waiting to be sent'],
     inventory: [stock.data?.total, 'low or out of stock'],
   } as Record<string, [number | undefined, string] | undefined>;
@@ -347,6 +355,7 @@ export function Shell() {
             Demo data
           </span>
         )}
+        <Alerts workspace={workspace.data} />
         <AccountMenu session={session.data} />
       </header>
       {!online && (
