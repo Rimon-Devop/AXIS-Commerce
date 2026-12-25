@@ -1,24 +1,25 @@
 import { useRef } from 'react';
-import type { OrderDetail } from '@axis/contracts';
 import { dateTime } from '../format';
-import { fieldError, FormError, readForm, TextArea, useCommand } from '../ui/form';
-import { useWorkspace } from '../ui/page';
-import { Panel } from '../ui/panel';
-import { announce } from '../ui/toast';
+import { fieldError, FormError, readForm, TextArea, useCommand } from './form';
+import { Panel } from './panel';
+import { announce } from './toast';
 
+/** Internal notes on an order or a customer. */
 export function Notes({
-  order,
+  notes,
+  path,
   timezone,
   canWrite,
 }: {
-  order: OrderDetail;
+  notes: { id: string; body: string; author: string; at: string }[];
+  /** Where a new note is saved. */
+  path: string;
   timezone: string;
   canWrite: boolean;
 }) {
-  const { api } = useWorkspace();
   const form = useRef<HTMLFormElement>(null);
   const add = useCommand({
-    path: `${api}/orders/${order.id}/notes`,
+    path,
     onSuccess: () => {
       form.current?.reset();
       announce('Note added');
@@ -26,9 +27,9 @@ export function Notes({
   });
   return (
     <Panel title="Internal notes">
-      {order.notes.length > 0 && (
+      {notes.length > 0 && (
         <ul>
-          {order.notes.map((note) => (
+          {notes.map((note) => (
             <li key={note.id} className="border-t border-line px-4 py-3 sm:px-5">
               <p className="break-words whitespace-pre-wrap">{note.body}</p>
               <p className="mt-0.5 text-[12.5px] text-muted">
@@ -58,7 +59,7 @@ export function Notes({
           </button>
         </form>
       ) : (
-        !order.notes.length && <p className="px-4 pb-4 text-muted sm:px-5">No notes yet.</p>
+        !notes.length && <p className="px-4 pb-4 text-muted sm:px-5">No notes yet.</p>
       )}
     </Panel>
   );

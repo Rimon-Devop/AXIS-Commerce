@@ -25,6 +25,7 @@ import {
 } from '../services/dashboard';
 import { describeWorkspace } from '../services/workspaces';
 import { registerCatalogRoutes } from './catalog';
+import { registerCustomerRoutes } from './customers';
 import { registerInventoryRoutes } from './inventory';
 import { registerOrderRoutes } from './orders';
 
@@ -120,4 +121,5 @@ export function registerRoutes(api: Api, auth: AuthService, config: Config): voi
   registerOrderRoutes(api);
   registerCatalogRoutes(api);
   registerInventoryRoutes(api);
+  registerCustomerRoutes(api);
 }

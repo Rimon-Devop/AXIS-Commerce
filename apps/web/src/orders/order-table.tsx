@@ -9,11 +9,13 @@ interface Props {
   timezone: string;
   /** Adds channel and units where the table has the page to itself. */
   full?: boolean;
+  /** Leaves out the name on the page of that customer. */
+  ofOne?: boolean;
 }
 
-function OrderTable({ orders, timezone, full }: Props) {
+function OrderTable({ orders, timezone, full, ofOne }: Props) {
   const { app } = useWorkspace();
-  const customer = full ? '' : 'max-md:hidden lg:max-[1380px]:hidden';
+  const customer = ofOne ? 'hidden' : full ? '' : 'max-md:hidden lg:max-[1380px]:hidden';
   return (
     <table className="grid-table hidden sm:table">
       <thead>
@@ -70,7 +72,7 @@ function OrderTable({ orders, timezone, full }: Props) {
   );
 }
 
-function OrderCards({ orders, timezone }: Props) {
+function OrderCards({ orders, timezone, ofOne }: Props) {
   const { app } = useWorkspace();
   return (
     <ul className="border-t border-line sm:hidden">
@@ -90,7 +92,8 @@ function OrderCards({ orders, timezone }: Props) {
           </p>
           <p className="flex justify-between gap-3 text-muted">
             <span>
-              {order.customer}, {order.channel}
+              {!ofOne && `${order.customer}, `}
+              {order.channel}
             </span>
             <span className="whitespace-nowrap">{dateTime(order.placedAt, timezone)}</span>
           </p>

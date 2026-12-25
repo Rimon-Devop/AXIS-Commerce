@@ -19,6 +19,8 @@ export const PERMISSIONS = [
   'inventory:read',
   'inventory:write',
   'locations:write',
+  'customers:read',
+  'customers:write',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -33,6 +35,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'orders:note',
     'products:read',
     'inventory:read',
+    'customers:read',
+    'customers:write',
   ],
   inventory: [
     'workspace:read',
@@ -45,8 +49,22 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'locations:write',
   ],
   marketing: ['workspace:read', 'overview:read', 'products:read'],
-  support: ['workspace:read', 'orders:read', 'orders:note', 'products:read'],
-  viewer: ['workspace:read', 'overview:read', 'orders:read', 'products:read', 'inventory:read'],
+  support: [
+    'workspace:read',
+    'orders:read',
+    'orders:note',
+    'products:read',
+    'customers:read',
+    'customers:write',
+  ],
+  viewer: [
+    'workspace:read',
+    'overview:read',
+    'orders:read',
+    'products:read',
+    'inventory:read',
+    'customers:read',
+  ],
 };
 
 export const ROLE_LABELS: Record<Role, string> = {

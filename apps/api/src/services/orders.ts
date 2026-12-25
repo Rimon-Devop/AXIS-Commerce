@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { allowedActions, utcRange } from '@axis/commerce-domain';
 import type {
-  Customers,
+  CustomerOptions,
   OrderDetail,
   OrderQueues,
   OrderRow,
@@ -25,6 +25,21 @@ function queueFilters(scope: WorkspaceScope, store: StoreDoc) {
     draft: { storeId: store._id, status: 'draft' },
   };
 }
+
+export type OrderWithChannel = OrderDoc & { channel: { name: string } };
+export const orderRow = (order: OrderWithChannel): OrderRow => ({
+  id: String(order._id),
+  orderNo: order.orderNo,
+  placedAt: order.orderedAt.toISOString(),
+  customer: order.customerName,
+  channel: order.channel.name,
+  status: order.status,
+  payment: order.paymentStatus,
+  fulfillment: order.fulfillmentStatus,
+  units: order.units,
+  totalMinor: order.totalMinor,
+  currency: order.currency as OrderRow['currency'],
+});
 
 export async function listOrders(scope: WorkspaceScope, query: OrdersQuery): Promise<Orders> {
   const store = await requireStore(scope, query.store);
@@ -54,7 +69,7 @@ export async function listOrders(scope: WorkspaceScope, query: OrdersQuery): Pro
   };
   const newest = { $sort: { orderedAt: -1, _id: -1 } } as const;
   const [rows, [matched]] = await Promise.all([
-    scope.aggregate<OrderDoc & { channel: { name: string } }>('Order', filter, [
+    scope.aggregate<OrderWithChannel>('Order', filter, [
       ...afterCursor(query.cursor, 'orderedAt'),
       newest,
       { $limit: query.limit + 1 },
@@ -67,19 +82,7 @@ export async function listOrders(scope: WorkspaceScope, query: OrdersQuery): Pro
   const page = rows.slice(0, query.limit);
   const last = page.at(-1);
   return {
-    items: page.map((order) => ({
-      id: String(order._id),
-      orderNo: order.orderNo,
-      placedAt: order.orderedAt.toISOString(),
-      customer: order.customerName,
-      channel: order.channel.name,
-      status: order.status,
-      payment: order.paymentStatus,
-      fulfillment: order.fulfillmentStatus,
-      units: order.units,
-      totalMinor: order.totalMinor,
-      currency: order.currency as OrderRow['currency'],
-    })),
+    items: page.map(orderRow),
     total: matched?.total ?? 0,
     nextCursor: rows.length > query.limit && last ? encodeCursor(last.orderedAt, last._id) : null,
   };
@@ -225,7 +228,7 @@ export async function getOrder(scope: WorkspaceScope, id: string): Promise<Order
 export async function searchCustomers(
   scope: WorkspaceScope,
   query: { store: string; q?: string | undefined },
-): Promise<Customers> {
+): Promise<CustomerOptions> {
   const store = await requireStore(scope, query.store);
   const rows = await scope.find(
     'Customer',

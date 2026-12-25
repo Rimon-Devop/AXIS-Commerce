@@ -2,6 +2,7 @@ import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ROLE_PERMISSIONS, type Permission, type Role } from '@axis/contracts';
 import {
+  Customer,
   InventoryBalance,
   Location,
   Membership,
@@ -18,7 +19,7 @@ const { app, routes } = makeApp();
 const readOnly = makeApp({ DEMO_MAX_COPIES: '0' }).app;
 
 const PERIOD = 'from=2026-11-01&to=2026-11-30';
-type Resource = 'order' | 'product' | 'variant' | 'balance' | 'location';
+type Resource = 'order' | 'product' | 'variant' | 'balance' | 'location' | 'customer';
 /** Every workspace route: which query it needs and what its `:id` refers to. */
 const ROUTES: Record<string, { store?: string; id?: Resource }> = {
   'get ': {},
@@ -39,6 +40,10 @@ const ROUTES: Record<string, { store?: string; id?: Resource }> = {
   'post /orders/:id/fulfill': { id: 'order' },
   'post /orders/:id/cancel': { id: 'order' },
   'post /orders/:id/notes': { id: 'order' },
+  'get /customers': { store: '' },
+  'get /customers/:id': { id: 'customer' },
+  'patch /customers/:id/tags': { id: 'customer' },
+  'post /customers/:id/notes': { id: 'customer' },
   'get /products': { store: '' },
   'get /products/:id': { id: 'product' },
   'get /variants': { store: '' },
@@ -79,18 +84,18 @@ beforeAll(async () => {
     if (!store) throw new Error('Seed is missing');
     const storeId = store._id;
     const own = { workspaceId: store.workspaceId };
-    const [order, product, variant, balance, location] = await Promise.all([
+    const [order, product, variant, balance, location, customer] = await Promise.all([
       Order.findOne({ storeId }),
       Product.findOne({ storeId }),
       Variant.findOne({ storeId }),
       InventoryBalance.findOne({ storeId }),
       Location.findOne(own),
+      Customer.findOne({ storeId }),
     ]);
     ids[workspace] = Object.fromEntries(
-      Object.entries({ order, product, variant, balance, location }).map(([name, row]) => [
-        name,
-        String((row as { _id: unknown } | null)?._id),
-      ]),
+      Object.entries({ order, product, variant, balance, location, customer }).map(
+        ([name, row]) => [name, String((row as { _id: unknown } | null)?._id)],
+      ),
     );
   }
 });
@@ -187,6 +192,12 @@ it('refuses writes to records of another workspace, with valid input', async () 
   await user.post(`${order}/notes`).send({ body: 'Test' }).expect(404);
   await user.post(`${order}/fulfill`).send({ version: 0, items }).expect(404);
   await user.patch(order).send({ version: 0, items, customerId }).expect(404);
+  const customer = `/workspaces/tarnwood/customers/${other.customer}`;
+  await user
+    .patch(`${customer}/tags`)
+    .send({ version: 0, tags: ['taken'] })
+    .expect(404);
+  await user.post(`${customer}/notes`).send({ body: 'Test' }).expect(404);
   await user.patch(product).send(details).expect(404);
   await user.post(`${product}/status`).send({ version: 0, status: 'archived' }).expect(404);
   await user.post(`${product}/variants`).send({ sku: 'X-1', priceMinor: 100 }).expect(404);
@@ -215,7 +226,7 @@ it('refuses writes to records of another workspace, with valid input', async () 
     .expect(404);
   await user
     .post('/workspaces/tarnwood/orders')
-    .send({ ...mine, customerId: other.order, confirm: false })
+    .send({ ...mine, customerId: other.customer, confirm: false })
     .expect(404);
   await user
     .post(`${stock}/receive`)

@@ -7,6 +7,7 @@ import { get } from '../api';
 import { dateTime, money, plural } from '../format';
 import { NotFound } from '../pages/not-found';
 import { isMissing } from '../ui/missing';
+import { Notes } from '../ui/notes';
 import { NoAccess, PageHeader, useWorkspace } from '../ui/page';
 import { Panel } from '../ui/panel';
 import { Failed, Loading, Skeleton } from '../ui/states';
@@ -14,7 +15,6 @@ import { FulfillmentTag, OrderTag, PaymentTag } from '../ui/status';
 import { Timeline } from '../ui/timeline';
 import { CancelDialog, ConfirmDialog, FulfillDialog, PaymentDialog } from './dialogs';
 import { MoneyLines } from './money-lines';
-import { Notes } from './notes';
 
 export default function OrderPage() {
   const { id = '' } = useParams();
@@ -46,7 +46,7 @@ export default function OrderPage() {
 type Open = 'confirm' | 'pay' | 'fulfill' | 'cancel' | null;
 
 function Order({ order }: { order: OrderDetail }) {
-  const { workspace, app, can } = useWorkspace();
+  const { workspace, api, app, can } = useWorkspace();
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const may = (action: OrderDetail['actions'][number]) => order.actions.includes(action);
@@ -186,7 +186,23 @@ function Order({ order }: { order: OrderDetail }) {
               )}
             </div>
           </Panel>
-          <Notes order={order} timezone={timezone} canWrite={can('orders:note')} />
+          <Panel title="Customer">
+            <p className="px-4 pb-4 sm:px-5">
+              {can('customers:read') ? (
+                <Link to={`${app}/customers/${order.customer.id}`} className="link">
+                  {order.customer.name}
+                </Link>
+              ) : (
+                order.customer.name
+              )}
+            </p>
+          </Panel>
+          <Notes
+            notes={order.notes}
+            path={`${api}/orders/${order.id}/notes`}
+            timezone={timezone}
+            canWrite={can('orders:note')}
+          />
         </div>
       </div>
 

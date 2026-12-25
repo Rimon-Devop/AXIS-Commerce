@@ -1,8 +1,8 @@
 import {
   cancelOrderInput,
   createOrderInput,
-  customersQuery,
-  customersSchema,
+  customerOptionsQuery,
+  customerOptionsSchema,
   editOrderInput,
   fulfillOrderInput,
   noteInput,
@@ -56,7 +56,11 @@ export function registerOrderRoutes(api: Api): void {
     'orders:write',
     'get',
     '/customer-options',
-    { summary: 'Customer names to choose from', query: customersQuery, response: customersSchema },
+    {
+      summary: 'Customer names to choose from',
+      query: customerOptionsQuery,
+      response: customerOptionsSchema,
+    },
     ({ scope, query }) => searchCustomers(scope, query),
   );
   api.workspace(

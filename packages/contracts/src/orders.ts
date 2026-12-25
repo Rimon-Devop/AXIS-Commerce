@@ -188,8 +188,8 @@ export const cancelOrderInput = z.strictObject({ version, reason: text(200) });
 export const fulfillOrderInput = z.strictObject({ version, items: lines });
 export const noteInput = z.strictObject({ body: text(1000) });
 
-export const customersQuery = z.strictObject({ store: slug, q: search });
-export const customersSchema = z.object({
+export const customerOptionsQuery = z.strictObject({ store: slug, q: search });
+export const customerOptionsSchema = z.object({
   items: z.array(z.object({ id: z.string(), name: z.string() })),
 });
-export type Customers = z.infer<typeof customersSchema>;
+export type CustomerOptions = z.infer<typeof customerOptionsSchema>;

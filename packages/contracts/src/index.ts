@@ -4,6 +4,7 @@ import { PERMISSIONS, ROLES } from './permissions';
 
 export * from './permissions';
 export * from './catalog';
+export * from './customers';
 export * from './inventory';
 export * from './orders';
 export { MAX_RANGE_DAYS } from './common';
