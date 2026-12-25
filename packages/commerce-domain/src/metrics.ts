@@ -2,7 +2,15 @@ import type { DayKey } from './dates';
 import { divideRound } from './money';
 
 export const ORDER_STATUSES = ['draft', 'confirmed', 'completed', 'cancelled'] as const;
-export const PAYMENT_STATUSES = ['unpaid', 'simulatedPaid', 'simulatedFailed', 'voided'] as const;
+export const PAYMENT_STATUSES = [
+  'unpaid',
+  'simulatedPaid',
+  'simulatedFailed',
+  'voided',
+  /** Only a completed return leads here. */
+  'simulatedPartRefund',
+  'simulatedRefunded',
+] as const;
 export const FULFILLMENT_STATUSES = ['unfulfilled', 'partiallyFulfilled', 'fulfilled'] as const;
 
 /** Orders that count towards sales. Drafts and cancelled orders do not. */

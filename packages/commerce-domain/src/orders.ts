@@ -83,5 +83,8 @@ export interface OrderState {
 export function allowedActions(state: OrderState): OrderAction[] {
   if (state.status === 'draft') return ['edit', 'confirm', 'cancel'];
   if (state.status !== 'confirmed') return [];
-  return state.payment === 'simulatedPaid' ? ['fulfill', 'cancel'] : ['pay', 'cancel'];
+  if (state.payment === 'simulatedPaid') return ['fulfill', 'cancel'];
+  // Refunds only follow a completed order, so an open one with a refund is stuck on purpose.
+  if (state.payment === 'simulatedPartRefund' || state.payment === 'simulatedRefunded') return [];
+  return ['pay', 'cancel'];
 }

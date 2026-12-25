@@ -9,6 +9,7 @@ export const MOVEMENT_TYPES = [
   'reserved',
   'released',
   'fulfilled',
+  'returned',
 ] as const;
 export type MovementType = (typeof MOVEMENT_TYPES)[number];
 

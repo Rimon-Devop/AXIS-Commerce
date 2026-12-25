@@ -70,6 +70,8 @@ describe('order states', () => {
       'draft simulatedPaid': draft,
       'draft simulatedFailed': draft,
       'draft voided': draft,
+      'draft simulatedPartRefund': draft,
+      'draft simulatedRefunded': draft,
       'confirmed unpaid': ['pay', 'cancel'],
       'confirmed simulatedPaid': ['fulfill', 'cancel'],
       'confirmed simulatedFailed': ['pay', 'cancel'],
