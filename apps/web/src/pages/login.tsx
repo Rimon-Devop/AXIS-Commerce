@@ -46,7 +46,7 @@ function Motif() {
   );
 }
 
-export function Login() {
+export default function Login() {
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
   const passwordField = useRef<HTMLInputElement>(null);

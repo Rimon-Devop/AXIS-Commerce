@@ -288,7 +288,7 @@ function FullPage({ children }: { children: React.ReactNode }) {
   return <main className="mx-auto flex min-h-dvh max-w-xl flex-col p-6">{children}</main>;
 }
 
-export function Shell() {
+export default function Shell() {
   const { workspaceSlug = '' } = useParams();
   const location = useLocation();
   const online = useOnline();
@@ -296,7 +296,8 @@ export function Shell() {
   const workspace = useQuery({
     queryKey: ['workspace', workspaceSlug],
     queryFn: () => get<Workspace>(`/workspaces/${encodeURIComponent(workspaceSlug)}`),
-    enabled: !!session.data,
+    // Asked for together with the session, so the page is ready one round trip sooner.
+    enabled: session.data !== null,
   });
 
   if (session.data === null) {

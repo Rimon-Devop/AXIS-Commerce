@@ -1,0 +1,16 @@
+{
+  "checkout": [1200, 533],
+  "checkout-m": [780, 697],
+  "event": [1200, 1372],
+  "event-m": [780, 940],
+  "history": [1200, 377],
+  "history-m": [780, 482],
+  "ledger": [1200, 750],
+  "ledger-m": [780, 915],
+  "order": [1200, 894],
+  "order-m": [780, 1000],
+  "overview": [2160, 1350],
+  "overview-half": [1200, 750],
+  "overview-m": [780, 1200],
+  "phone-orders": [780, 1688]
+}

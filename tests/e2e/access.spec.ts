@@ -29,6 +29,28 @@ test('returns to the requested page after signing in, but never to another site'
   await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/app\/tarnwood\/overview/);
 });
 
+test('the start page opens a demo, and keeps the session of somebody signed in', async ({
+  page,
+}) => {
+  const calls: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/')) calls.push(request.url());
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Orders, stock and tracking/);
+  await expect(page.getByText('not a client project')).toBeVisible();
+  expect(calls).toEqual([]);
+  await page.getByRole('button', { name: 'Open the demo' }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+  await page.context().clearCookies();
+  await signIn(page, 'support@example.test');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open the demo' }).first().click();
+  await expect(page).toHaveURL(/\/app\/tarnwood\/orders/);
+  await page.getByRole('button', { name: 'Account' }).click();
+  await expect(page.getByText('support@example.test')).toBeVisible();
+});
+
 test('an ended session leads back to sign in', async ({ page, context }) => {
   await openDemo(page);
   await context.clearCookies();

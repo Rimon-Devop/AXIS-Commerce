@@ -44,6 +44,16 @@ async function check(page: Page) {
 for (const size of SIZES) {
   test(`fits and is accessible at ${size.width}`, async ({ page }) => {
     await page.setViewportSize(size);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await check(page);
+    const missing = await page.evaluate(async () => {
+      const pictures = [...document.images];
+      for (const picture of pictures) picture.loading = 'eager';
+      await Promise.allSettled(pictures.map((picture) => picture.decode()));
+      return pictures.filter((picture) => !picture.naturalWidth).map((picture) => picture.src);
+    });
+    expect(missing).toEqual([]);
     await page.goto('/login');
     await expect(page.getByRole('button', { name: 'Open the demo' })).toBeVisible();
     await check(page);

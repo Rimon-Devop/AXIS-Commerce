@@ -4,18 +4,22 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Navigate, useLocation } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { loadSession, queryClient, SESSION_KEY } from './api';
-import { Login } from './pages/login';
+import { Intro } from './pages/intro';
 import { NotFound } from './pages/not-found';
 import { NAVIGATION } from './shell/navigation';
-import { Shell } from './shell/shell';
 import { useWorkspace } from './ui/page';
 import { Loading, Skeleton } from './ui/states';
 import './styles.css';
 
-const Overview = lazy(() => import('./overview/page'));
+const Login = lazy(() => import('./pages/login'));
+const loadShell = () => import('./shell/shell');
+const Shell = lazy(loadShell);
+const loadOverview = () => import('./overview/page');
+const Overview = lazy(loadOverview);
 const SalesPage = lazy(() => import('./sales/page'));
 const ReportsPage = lazy(() => import('./reports/page'));
-const OrdersPage = lazy(() => import('./orders/list'));
+const loadOrders = () => import('./orders/list');
+const OrdersPage = lazy(loadOrders);
 const OrderPage = lazy(() => import('./orders/detail'));
 const NewOrderPage = lazy(async () => ({ default: (await import('./orders/form')).NewOrderPage }));
 const EditOrderPage = lazy(async () => ({
@@ -87,14 +91,14 @@ const page = (label: string, element: ReactNode) => (
 );
 
 const router = createBrowserRouter([
-  { path: '/', element: <Home /> },
+  { path: '/', element: <Intro /> },
   { path: '/app', element: <Home /> },
-  { path: '/login', element: <Login /> },
-  { path: '/demo', element: <Login /> },
+  { path: '/login', element: page('sign in', <Login />) },
+  { path: '/demo', element: page('sign in', <Login />) },
   { path: '/accept-invite', element: page('the invitation', <InvitePage />) },
   {
     path: '/app/:workspaceSlug',
-    element: <Shell />,
+    element: page('the workspace', <Shell />),
     children: [
       { index: true, element: <WorkspaceHome /> },
       { path: 'overview', element: page('overview', <Overview />) },
@@ -146,6 +150,14 @@ const router = createBrowserRouter([
   },
   { path: '*', element: <NotFound /> },
 ]);
+
+/** The screens people start on. Their code is fetched while the session is still being checked. */
+if (location.pathname.startsWith('/app/')) {
+  void queryClient.prefetchQuery({ queryKey: SESSION_KEY, queryFn: loadSession });
+  void loadShell();
+  if (/\/overview$/.test(location.pathname)) void loadOverview();
+  if (/\/orders$/.test(location.pathname)) void loadOrders();
+}
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing root element');
