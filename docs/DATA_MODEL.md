@@ -21,6 +21,7 @@ Every commerce document has a `workspaceId`, and every unique or listing index s
 | `reservations`         | Stock held for one order line                                         | workspace, order, variant, location                        |
 | `fulfillments`         | What was sent, with a simulated tracking number                       | none                                                       |
 | `payments`             | Simulated payment of an order                                         | workspace, order                                           |
+| `returns`              | One return of sent goods with its lines, state and simulated refund   | workspace, store, number                                   |
 | `receipts`             | Hashed link to one shop order                                         | token hash                                                 |
 | `internalNotes`        | Team notes on an order or a customer                                  | none                                                       |
 | `pixelConfigs`         | Tracking sources: events, consent rule, paused or not                 | workspace, store, name                                     |
@@ -45,6 +46,7 @@ Every commerce document has a `workspaceId`, and every unique or listing index s
 - Amounts are whole minor units. `total = merchandise - discount + shipping + tax`. The seed and every write are checked against this.
 - An order has separate order, payment and fulfillment states. Payment states are named `simulated…` because no provider exists.
 - `available = onHand - reserved` and is never stored.
+- A completed return adds to running sums on the order and its lines. The total of the order never changes.
 - Lines keep the title, SKU and price from the time of the order.
 - Unknown fields are rejected on write.
 - The movements of a stock balance add up to its on hand and reserved figures, and its open reservations add up to what is reserved. The app, the seed check and the tests all verify this.

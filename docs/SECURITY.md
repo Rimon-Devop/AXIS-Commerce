@@ -14,6 +14,7 @@
 | Lingering sessions           | 12 hours, or 60 minutes for the demo. Sign-out, disabled accounts and suspended members end at once                                                       |
 | Cross-site requests          | Origin check, JSON only, HMAC token tied to the session                                                                                                   |
 | Overselling, double orders   | Conditional stock updates in transactions, one key per request, version checks                                                                            |
+| Refunding twice or too much  | One transaction per step, the state and version are checked, each unit comes back once, and the server works out the amount                               |
 | Changed prices               | The shop sends products and quantities. The server sets every price and refuses a total that differs from its own                                         |
 | Shop as a way in             | Shop routes hold no merchant permission and return no internal IDs, exact stock or customer names                                                         |
 | Reading other receipts       | A 256-bit token is the only key. The database keeps its hash. Order numbers and IDs open nothing                                                          |

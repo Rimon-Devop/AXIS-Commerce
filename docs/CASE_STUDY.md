@@ -2,7 +2,7 @@
 
 **An independent concept, not a client project.** The shop, its products, its customers and its orders are invented. No real store, payment or advertising account was connected, and AXIS is not hosted yet.
 
-![Overview at 1440 pixels](evidence/intro-1440.png)
+![The start page at 1440 pixels](evidence/intro-1440.png)
 
 ## The problem
 
@@ -17,6 +17,7 @@ The design follows the same thought. One axis runs through the product: it marks
 ## What it does
 
 - **Orders and stock.** Placing an order reserves its stock in the same transaction. Sending, cancelling, receiving and moving stock each leave an entry that nobody can edit.
+- **Returns.** Request, approval, arrival and a simulated refund. Net sales fall only when a return is completed.
 - **Demo shop.** A small shop with its own brand and a simulated checkout. The server sets every price.
 - **Sales and reports.** Figures come from the orders at the moment of asking. A report and its CSV file are made by the same code.
 - **Events and consent.** Nothing is reported before a yes. The browser's and the server's copy of a purchase count once. Delivery to Meta is simulated.
@@ -37,7 +38,7 @@ More in [architecture](ARCHITECTURE.md), [security](SECURITY.md) and [decisions]
 
 ## Evidence
 
-[Results of the last review](evidence/PHASE_7.md) with tests, two browsers, load times and what was not tested. [How to show it in two minutes](WALKTHROUGH.md).
+[Results of the last full review](evidence/PHASE_7.md) with tests, two browsers, load times and what was not tested. [Results of the returns extension](evidence/PHASE_8.md). [How to show it in two minutes](WALKTHROUGH.md).
 
 | Order                                | Phone                                         | Event inspector                               |
 | ------------------------------------ | --------------------------------------------- | --------------------------------------------- |

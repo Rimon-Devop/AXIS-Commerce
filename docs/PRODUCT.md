@@ -29,9 +29,15 @@ An order has three separate states: the order itself, its payment and its fulfil
 | Cancel remaining | Partly sent                        | Releases the rest. The order completes at a lower total            |
 | Add note         | Any order, imported ones included  | Internal only                                                      |
 
-If more was paid than the lowered total, the order says so. Refunds are not part of this version.
+If more was paid than the lowered total, the order says so. That difference is not refunded in AXIS, because a refund needs a return.
 
 The fulfillment queue lists paid orders with items left, oldest first, with what is reserved for them and where. It can be narrowed to one location.
+
+## Returns
+
+Goods that were sent can come back: request, approve or reject, receive, then record the refund. **The refund is simulated and no money moves.** Damaged pieces are written down and never enter stock. Shipping is not given back. An imported order is returned in its own shop.
+
+Owners and operations managers do every step. Support agents request, inventory managers receive, viewers read, marketing analysts see no returns. The rules are in [returns and refunds](RETURNS.md).
 
 ## Sales and reports
 
@@ -40,6 +46,8 @@ Sales shows how gross sales become net sales, the trend by day or week, products
 Reports show the same figures as tables, one row per day, channel, product variant, order or store. Orders are listed only if they count as a sale, and without customer names. The stores report puts stores side by side, each in its own currency and time zone, and never adds them up.
 
 **Export CSV** gives every row of the report on screen with the same filters and columns, plus the currency on every row. Text that a spreadsheet would run as a formula starts with an apostrophe. A report over 10,000 rows is refused, never cut short. Files are not stored. Who exported what is recorded and listed under the report.
+
+Completed returns are their own figure between discounts and net sales.
 
 There is no advertising spend, visitor or profit figure, because AXIS holds no such data.
 
@@ -116,17 +124,18 @@ Owners change all of this. Operations managers see the team and the log.
 | Metric                | Meaning                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------ |
 | Gross sales           | Merchandise at the price it was sold at, before discounts, without shipping or tax               |
-| Net merchandise sales | Merchandise after discounts, without shipping or tax                                             |
+| Returns               | Merchandise given back in completed returns, after discounts, on the day of the original order   |
+| Net merchandise sales | Merchandise after discounts and returns, without shipping or tax                                 |
 | Orders                | Confirmed and completed orders placed in the dates. Drafts and cancelled orders are left out     |
 | Average order         | Net merchandise sales divided by orders. No value when there are no orders                       |
-| Units                 | Pieces in those orders, without pieces cancelled before sending                                  |
+| Units                 | Pieces in those orders, returned ones included, without pieces cancelled before sending          |
 | Share                 | Part of net sales. No value when there are none                                                  |
 | To fulfill            | Confirmed or completed orders with items still to send, now, whatever dates are selected         |
 | Late                  | To fulfill, and placed more than 48 hours ago                                                    |
 | Low stock             | Available (on hand minus reserved) at or below the reorder point. Archived products are left out |
 | Out of date           | An imported store with no sync for over 24 hours                                                 |
 
-Unpaid orders count towards sales, and Sales shows how much of the total is unpaid. A changed or cancelled order changes the day it was placed on. Returns are not modelled yet, so "net" does not subtract them.
+Unpaid orders count towards sales, and Sales shows how much of the total is unpaid. A changed or cancelled order changes the day it was placed on. So does a return, once it is completed. A waiting return changes no figure.
 
 Days follow the store's own time zone. The comparison is the period of equal length immediately before. A change is shown only if the store has records for that whole period and sold something in it. Otherwise the screen says why there is none.
 

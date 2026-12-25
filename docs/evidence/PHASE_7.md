@@ -102,7 +102,7 @@ Captured from the running app with demo data.
 
 | Screen            | Wide                              | Phone                   |
 | ----------------- | --------------------------------- | ----------------------- |
-| Start page        | [1440](intro-1440.png)            | [390](intro-390.png)    |
+| Start page        | [1440](intro-phase-7-1440.png)    | [390](intro-390.png)    |
 | Settings          | [1440](settings-1440.png)         | [390](settings-390.png) |
 | Team              | [1440](team-1440.png)             | [390](team-390.png)     |
 | A new invitation  | [1440](invitation-link-1440.png)  |                         |

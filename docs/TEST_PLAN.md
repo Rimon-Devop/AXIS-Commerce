@@ -22,6 +22,12 @@
 
 In the browser, tests that read figures run first on untouched data. Tests that change data run after them, each on its own products.
 
+## Returns
+
+`returns.test.ts` walks a return through different roles and compares stock, refund and sales after each step. It returns an order piece by piece until the last cent, sends the same step twice and at the same moment, and tries foreign, imported, unpaid and already returned goods. Python works out every refund of the sample data on its own.
+
+In the browser, `returns.spec.ts` goes from the order to the refund on a computer and a phone, and checks which steps each role sees.
+
 ## Shop and demo copies
 
 `shop.test.ts` tries changed totals, extra price fields, discounts, unknown and archived products, a declined payment and missing stock. After each refusal the number of orders, payments, reservations, movements, receipts, customers and history entries must be unchanged. It also sends eight orders at once for three units, and one order four times.

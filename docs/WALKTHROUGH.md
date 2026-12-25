@@ -10,6 +10,6 @@ Start AXIS as described in the [README](../README.md), with the worker running. 
 | 0:55 | **Send items**, then **Inventory**, **Movements**                               | Reserved, then sent. Entries are only added, and they add up to the stock                |
 | 1:15 | **Pixels and events**, the purchase                                             | Browser and server both reported it. It counts once. Delivery is simulated               |
 | 1:35 | **Integrations**, send a repeated webhook, **Activity**. Then **Reports**, CSV  | A repeated message changes nothing. The file has the same rows as the screen             |
-| 1:50 | [Results](evidence/PHASE_7.md)                                                  | Figures are checked against Python. Nothing real is connected                            |
+| 1:50 | [Results](evidence/PHASE_8.md)                                                  | Figures are checked against Python. Nothing real is connected                            |
 
 Say what is simulated when it is on screen, not at the end.

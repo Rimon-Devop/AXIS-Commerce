@@ -27,6 +27,10 @@ All paths start with `/api/v1`. Workspace paths start with `/workspaces/{workspa
 | `POST …/orders`, `…/orders/quote`, `PATCH …/orders/{id}`                                                                        | `orders:write`                                 |
 | `POST …/orders/{id}/confirm`, `/payment`, `/fulfill`, `/cancel`                                                                 | `orders:write`                                 |
 | `POST …/orders/{id}/notes`                                                                                                      | `orders:note`                                  |
+| `GET …/returns`, `…/returns/{id}`                                                                                               | `returns:read`                                 |
+| `POST …/orders/{id}/returns`                                                                                                    | `returns:request`                              |
+| `POST …/returns/{id}/approve`, `/reject`, `/complete`                                                                           | `returns:decide`                               |
+| `POST …/returns/{id}/receive`                                                                                                   | `returns:receive`                              |
 | `GET …/sales/summary`, `/trend`, `/channels`, `/products`                                                                       | `reports:read`                                 |
 | `GET …/reports/table`                                                                                                           | `reports:read`, and `orders:read` for orders   |
 | `GET …/reports/exports`, `POST …/reports/exports`                                                                               | `reports:export`, and `orders:read` for orders |

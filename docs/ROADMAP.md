@@ -9,7 +9,9 @@
 | 4     | Sales analytics and reports                        | Approved         |
 | 5     | Pixels, tracking events and consent                | Approved         |
 | 6     | Integrations, webhooks and automation              | Approved         |
-| 7     | Full review, public introduction, release proposal | Ready for review |
-| 8     | Optional extensions                                | Not started      |
+| 7     | Full review, public introduction, release proposal | Approved         |
+| 8     | Optional extensions, first: returns and refunds    | Ready for review |
 
 The owner approved phases 7 and 8 in advance. Hosting, accounts, payments and live connections still need their own approval. Nothing is deployed.
+
+One extension is built at a time. [Returns and simulated refunds](RETURNS.md) are the first. Not started, and each needs its own approval: suppliers and purchase orders, discount codes, shipping, Shopify, test adapters for GA4 and TikTok, scheduled reports.

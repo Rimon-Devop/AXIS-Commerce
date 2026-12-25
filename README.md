@@ -4,7 +4,7 @@ A multi-channel commerce back office: orders, stock and sales in one workspace. 
 
 ![The start page at 1440 pixels](docs/evidence/intro-1440.png)
 
-**Status: all planned phases are built. Nothing is hosted.** The Overview, sales, orders, fulfillment, products, inventory, customers, reports with CSV export, pixels and events, integrations, order files, activity, automations, settings, team and audit log work against a real database, and a demo shop sends its orders and consented events into them. Returns and purchasing are not built and appear in the app only as labelled plain text. All data is invented. No payment, store, ad account or email provider is connected. The second shop and event delivery are simulated.
+**Status: all planned phases and one extension, returns, are built. Nothing is hosted.** The Overview, sales, orders, fulfillment, returns, products, inventory, customers, reports with CSV export, pixels and events, integrations, order files, activity, automations, settings, team and audit log work against a real database, and a demo shop sends its orders and consented events into them. Purchasing is not built and appears in the app only as labelled plain text. All data is invented. No payment, store, ad account or email provider is connected. Payments, refunds, the second shop and event delivery are simulated.
 
 ## Run it
 
@@ -79,7 +79,7 @@ docs                      Design, architecture and evidence
 
 ## Documentation
 
-[Case study](docs/CASE_STUDY.md), [two-minute walkthrough](docs/WALKTHROUGH.md), [deployment and costs](docs/DEPLOYMENT.md), [product](docs/PRODUCT.md), [design system](docs/DESIGN_SYSTEM.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [API](docs/API_CONTRACTS.md), [security](docs/SECURITY.md), [WooCommerce adapter](docs/WOOCOMMERCE_ADAPTER.md), [what a real Meta adapter needs](docs/META_ADAPTER.md), [tests](docs/TEST_PLAN.md), [assets](docs/ASSET_REGISTER.md), [roadmap](docs/ROADMAP.md), [decisions](docs/DECISIONS.md), results of [Phase 1](docs/evidence/PHASE_1.md), [Phase 2](docs/evidence/PHASE_2.md), [Phase 3](docs/evidence/PHASE_3.md), [Phase 4](docs/evidence/PHASE_4.md), [Phase 5](docs/evidence/PHASE_5.md), [Phase 6](docs/evidence/PHASE_6.md) and [Phase 7](docs/evidence/PHASE_7.md).
+[Case study](docs/CASE_STUDY.md), [two-minute walkthrough](docs/WALKTHROUGH.md), [deployment and costs](docs/DEPLOYMENT.md), [product](docs/PRODUCT.md), [design system](docs/DESIGN_SYSTEM.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [returns](docs/RETURNS.md), [API](docs/API_CONTRACTS.md), [security](docs/SECURITY.md), [WooCommerce adapter](docs/WOOCOMMERCE_ADAPTER.md), [what a real Meta adapter needs](docs/META_ADAPTER.md), [tests](docs/TEST_PLAN.md), [assets](docs/ASSET_REGISTER.md), [roadmap](docs/ROADMAP.md), [decisions](docs/DECISIONS.md), results of [Phase 1](docs/evidence/PHASE_1.md), [Phase 2](docs/evidence/PHASE_2.md), [Phase 3](docs/evidence/PHASE_3.md), [Phase 4](docs/evidence/PHASE_4.md), [Phase 5](docs/evidence/PHASE_5.md), [Phase 6](docs/evidence/PHASE_6.md), [Phase 7](docs/evidence/PHASE_7.md) and [Phase 8](docs/evidence/PHASE_8.md).
 
 ## Author
 
