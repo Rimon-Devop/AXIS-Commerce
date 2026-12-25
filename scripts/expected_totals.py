@@ -71,6 +71,27 @@ for store in raw["stores"]:
     for balance in balances:
         assert balance["reserved"] == held[balance["variantId"]], balance["_id"]
 
+    # Replay the ledger from nothing. It must never break the rule and must end at the balance.
+    ledger, open_units = defaultdict(list), defaultdict(int)
+    for move in raw["movements"]:
+        if move["storeId"] == store["_id"]:
+            ledger[move["variantId"], move["locationId"]].append(move)
+    for hold in raw["reservations"]:
+        if hold["storeId"] == store["_id"]:
+            place = hold["variantId"], hold["locationId"]
+            open_units[place] += hold["quantity"] - hold["fulfilledQuantity"] - hold["releasedQuantity"]
+    for balance in balances:
+        place = balance["variantId"], balance["locationId"]
+        on_hand = reserved = 0
+        for move in ledger.pop(place):
+            on_hand += move["onHandChange"]
+            reserved += move["reservedChange"]
+            assert 0 <= reserved <= on_hand, move["_id"]
+            assert (on_hand, reserved) == (move["onHandAfter"], move["reservedAfter"]), move["_id"]
+        assert (on_hand, reserved) == (balance["onHand"], balance["reserved"]), balance["_id"]
+        assert open_units[place] == reserved, balance["_id"]
+    assert not ledger, "movements without a balance"
+
     left = [(b["onHand"] - b["reserved"], b["reorderPoint"]) for b in balances]
     result["stores"][store["slug"]] = {
         "currency": store["currency"],
@@ -100,4 +121,4 @@ for slug, store in result["stores"].items():
           "aov", c["averageOrderMinor"], "| prev", p["netSalesMinor"], p["orderCount"],
           "| open", store["openFulfillment"], "late", store["lateFulfillment"],
           "unpaid", store["unpaid"], "out", store["stockOut"], "low", store["stockLow"])
-print("orders", result["orderDocuments"])
+print("orders", result["orderDocuments"], "movements replayed", len(raw["movements"]))

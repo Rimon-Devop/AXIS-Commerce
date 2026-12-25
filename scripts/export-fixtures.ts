@@ -12,5 +12,7 @@ writeFileSync(
     channels: seed.channels,
     balances: seed.balances,
     orders: seed.orders,
+    movements: seed.movements,
+    reservations: seed.reservations,
   }),
 );

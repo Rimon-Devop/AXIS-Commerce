@@ -4,6 +4,7 @@ import { allocateDiscount, applyBasisPoints, sumMinor, type Currency } from '@ax
 import type { Role } from '@axis/contracts';
 import { DEMO_EMAIL } from '../services/auth';
 import { DHAKA_CATALOG, HOME_CATALOG, NORTHGATE_CATALOG, type CatalogEntry } from './catalog';
+import { buildLedger, type Ledger, type Person, type Row } from './ledger';
 
 /** Monday 30 November 2026, 17:00 in New York. Everything is relative to this moment. */
 export const REFERENCE_AT = new Date('2026-11-30T22:00:00.000Z');
@@ -152,9 +153,8 @@ export const SEED_USERS: { email: string; name: string; workspace: string; role:
   },
 ];
 
-type Row = Record<string, unknown> & { _id: Types.ObjectId };
 export type SeedOrder = ReturnType<typeof buildOrders>[number];
-export interface SeedData {
+export interface SeedData extends Ledger {
   users: Row[];
   workspaces: Row[];
   memberships: Row[];
@@ -166,6 +166,8 @@ export interface SeedData {
   balances: Row[];
   customers: Row[];
   orders: SeedOrder[];
+  notes: Row[];
+  counters: Row[];
 }
 
 interface SeedVariant {
@@ -212,9 +214,8 @@ function buildOrders(
       lineMinor: variant.priceMinor * quantity,
     }));
     const merchandiseMinor = sumMinor(picked.map((line) => line.lineMinor));
-    const discountMinor = rng.chance(0.18)
-      ? applyBasisPoints(merchandiseMinor, rng.pick([500, 1000, 1500]))
-      : 0;
+    const discountPercent = rng.chance(0.18) ? rng.pick([5, 10, 15]) : 0;
+    const discountMinor = applyBasisPoints(merchandiseMinor, discountPercent * 100);
     const discounts = allocateDiscount(
       discountMinor,
       picked.map((line) => line.lineMinor),
@@ -258,6 +259,7 @@ function buildOrders(
       currency: plan.currency,
       items,
       units: sumMinor(items.map((item) => item.quantity)),
+      discountPercent,
       merchandiseMinor,
       discountMinor,
       shippingMinor: plan.shippingMinor,
@@ -283,6 +285,13 @@ export function buildSeed(passwordHash: string): SeedData {
     balances: [],
     customers: [],
     orders: [],
+    movements: [],
+    reservations: [],
+    fulfillments: [],
+    payments: [],
+    audits: [],
+    notes: [],
+    counters: [],
   };
 
   for (const plan of PLANS) {
@@ -294,12 +303,23 @@ export function buildSeed(passwordHash: string): SeedData {
       demo: true,
       referenceAt: REFERENCE_AT,
     });
-    const locations = plan.locations.map((l) => ({
+    const locations = plan.locations.map((l, priority) => ({
       _id: oid(`${plan.slug}:location:${l.code}`),
       workspaceId,
       ...l,
+      priority,
     }));
     data.locations.push(...locations);
+
+    const person = (...roles: Role[]): Person => {
+      const user = SEED_USERS.find((u) => u.workspace === plan.slug && roles.includes(u.role));
+      if (!user) throw new Error(`No seed user for ${plan.slug}`);
+      return { _id: oid(`user:${user.email}`), name: user.name };
+    };
+    const [operations, stockkeeper] =
+      plan.slug === 'tarnwood'
+        ? [person('operations'), person('inventory')]
+        : [person('owner'), person('owner')];
 
     plan.stores.forEach((store, position) => {
       const storeId = oid(`${plan.slug}:store:${store.slug}`);
@@ -315,6 +335,8 @@ export function buildSeed(passwordHash: string): SeedData {
         timezone,
         lastSyncAt,
         position,
+        shippingMinor: store.shippingMinor,
+        taxBasisPoints: TAX_BASIS_POINTS,
       });
       for (const channel of store.channels) {
         data.channels.push({
@@ -380,7 +402,7 @@ export function buildSeed(passwordHash: string): SeedData {
         }
       }
       const rng = random(plan.seed + position + 1000);
-      variants.forEach((variant, i) => {
+      const balances = variants.map((variant, i) => {
         const location =
           store.type === 'imported'
             ? locations.at(-1)
@@ -390,12 +412,12 @@ export function buildSeed(passwordHash: string): SeedData {
         // A few fixed problems, so alerts are predictable. The rest is healthy.
         const available =
           i === 3 ? 0 : i % 9 === 5 ? rng.int(1, reorderPoint) : reorderPoint + rng.int(4, 50);
-        data.balances.push({
+        return {
           _id: oid(`${storeKey}:balance:${variant.sku}`),
           workspaceId,
           storeId,
           variantId: variant._id,
-          locationId: location?._id,
+          locationId: (location as (typeof locations)[number])._id,
           onHand: reserved + available,
           reserved,
           reorderPoint,
@@ -403,8 +425,51 @@ export function buildSeed(passwordHash: string): SeedData {
             available <= reorderPoint
               ? new Date(REFERENCE_AT.getTime() - rng.int(20, 300) * HOUR)
               : null,
-        });
+        };
       });
+      data.balances.push(...balances);
+
+      const ledger = buildLedger({
+        workspaceId,
+        storeId,
+        imported: store.type === 'imported',
+        manualChannelId: oid(`${storeKey}:channel:manual`),
+        startedAt: new Date(REFERENCE_AT.getTime() - (store.days + 2) * DAY),
+        endedAt: store.lastSyncAt ?? REFERENCE_AT,
+        orders,
+        balances,
+        products: data.products.filter((product) => product.storeId === storeId),
+        operations,
+        stockkeeper,
+        oid,
+        int: random(plan.seed + position + 2000).int,
+      });
+      data.movements.push(...ledger.movements);
+      data.reservations.push(...ledger.reservations);
+      data.fulfillments.push(...ledger.fulfillments);
+      data.payments.push(...ledger.payments);
+      data.audits.push(...ledger.audits);
+      if (store.type === 'native') {
+        data.counters.push({
+          _id: oid(`${storeKey}:counter`),
+          workspaceId,
+          storeId,
+          prefix: store.prefix,
+          orderNumber: 1000 + orders.length,
+        });
+      }
+      const waitingLongest = orders.find((order) => order.status === 'confirmed');
+      if (waitingLongest) {
+        data.notes.push({
+          _id: oid(`note:${String(waitingLongest._id)}`),
+          workspaceId,
+          orderId: waitingLongest._id,
+          body: 'Customer asked for everything in one parcel. Hold until the shelf is restocked.',
+          authorId: operations._id,
+          authorName: operations.name,
+          at: new Date(waitingLongest.orderedAt.getTime() + 3 * HOUR),
+        });
+      }
     });
   }
 
