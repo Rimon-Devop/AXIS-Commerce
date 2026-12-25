@@ -5,6 +5,9 @@ import { E2E_ORIGIN } from './settings';
 const SHOP = '/shop/tarnwood-home';
 const EVENTS = '/app/tarnwood/marketing/events';
 
+// Wide enough for the table beside the inspector.
+test.use({ viewport: { width: 1440, height: 900 } });
+
 /** Everything the shop reports, as it leaves the browser. */
 function record(page: Page) {
   const sent: { events: Record<string, unknown>[]; visit: string }[] = [];

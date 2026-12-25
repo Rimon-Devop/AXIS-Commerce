@@ -17,7 +17,7 @@ function OrderTable({ orders, timezone, full, ofOne }: Props) {
   const { app } = useWorkspace();
   const customer = ofOne ? 'hidden' : full ? '' : 'max-md:hidden lg:max-[1380px]:hidden';
   return (
-    <table className="grid-table hidden sm:table">
+    <table className={`grid-table hidden ${full ? '@min-[640px]:table' : 'sm:table'}`}>
       <thead>
         <tr>
           <th scope="col">Order</th>
@@ -26,14 +26,14 @@ function OrderTable({ orders, timezone, full, ofOne }: Props) {
             Customer
           </th>
           {full && (
-            <th scope="col" className="max-md:hidden">
+            <th scope="col" className="@max-[800px]:hidden">
               Channel
             </th>
           )}
           <th scope="col">Payment</th>
           <th scope="col">Fulfillment</th>
           {full && (
-            <th scope="col" className="num max-md:hidden">
+            <th scope="col" className="num @max-[800px]:hidden">
               Units
             </th>
           )}
@@ -56,14 +56,14 @@ function OrderTable({ orders, timezone, full, ofOne }: Props) {
             </th>
             <td className="text-muted">{dateTime(order.placedAt, timezone)}</td>
             <td className={customer}>{order.customer}</td>
-            {full && <td className="text-muted max-md:hidden">{order.channel}</td>}
+            {full && <td className="text-muted @max-[800px]:hidden">{order.channel}</td>}
             <td>
               <PaymentTag value={order.payment} />
             </td>
             <td>
               <FulfillmentTag order={order} />
             </td>
-            {full && <td className="num max-md:hidden">{count(order.units)}</td>}
+            {full && <td className="num @max-[800px]:hidden">{count(order.units)}</td>}
             <td className="num">{money(order.totalMinor, order.currency)}</td>
           </tr>
         ))}
@@ -72,10 +72,10 @@ function OrderTable({ orders, timezone, full, ofOne }: Props) {
   );
 }
 
-function OrderCards({ orders, timezone, ofOne }: Props) {
+function OrderCards({ orders, timezone, full, ofOne }: Props) {
   const { app } = useWorkspace();
   return (
-    <ul className="border-t border-line sm:hidden">
+    <ul className={`border-t border-line ${full ? '@min-[640px]:hidden' : 'sm:hidden'}`}>
       {orders.map((order) => (
         <li
           key={order.id}
@@ -110,9 +110,9 @@ function OrderCards({ orders, timezone, ofOne }: Props) {
 
 export function OrderRows(props: Props) {
   return (
-    <>
+    <div className="@container">
       <OrderTable {...props} />
       <OrderCards {...props} />
-    </>
+    </div>
   );
 }

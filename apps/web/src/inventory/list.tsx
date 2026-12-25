@@ -276,7 +276,7 @@ function Rows({
             <th scope="col" className="max-md:hidden">
               Location
             </th>
-            <th scope="col" className="w-40 max-lg:hidden min-[1380px]:w-64">
+            <th scope="col" className="w-28 max-lg:hidden min-[1380px]:w-64">
               Stock line
             </th>
             <th scope="col" className="num">
@@ -302,7 +302,7 @@ function Rows({
         <tbody className="tabular-nums">
           {data.items.map((row) => (
             <tr key={row.id} className="[&>*]:py-2">
-              <th scope="row" className="min-w-48 font-normal">
+              <th scope="row" className="min-w-40 font-normal">
                 <span className="flex items-center gap-3">
                   <ProductMark category={row.category} image={row.image} />
                   <span>

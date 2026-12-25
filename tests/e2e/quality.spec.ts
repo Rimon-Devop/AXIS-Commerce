@@ -29,9 +29,16 @@ async function check(page: Page) {
         return box.right > innerWidth + 0.5 || box.left < -0.5;
       })
       .map((el) => el.textContent);
-    return { overflow: document.documentElement.scrollWidth - innerWidth, cut };
+    const wide = [...document.querySelectorAll<HTMLElement>('main table')]
+      .filter((table) => table.checkVisibility() && !table.closest('.overflow-x-auto'))
+      .filter((table) => {
+        const panel = table.closest('section');
+        return !!panel && table.offsetWidth > panel.clientWidth;
+      })
+      .map((table) => table.closest('section')?.getAttribute('aria-label') ?? 'A table');
+    return { overflow: document.documentElement.scrollWidth - innerWidth, cut, wide };
   });
-  expect(layout).toEqual({ overflow: 0, cut: [] });
+  expect(layout).toEqual({ overflow: 0, cut: [], wide: [] });
 }
 
 for (const size of SIZES) {

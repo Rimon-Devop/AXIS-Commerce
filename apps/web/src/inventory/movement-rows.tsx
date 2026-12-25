@@ -54,8 +54,8 @@ export function MovementRows({ rows, timezone, full }: Props) {
       row.title
     );
   return (
-    <>
-      <table className="grid-table hidden sm:table">
+    <div className="@container">
+      <table className={`grid-table hidden ${full ? 'sm:table' : '@min-[720px]:table'}`}>
         <thead>
           <tr>
             <th scope="col">Time</th>
@@ -95,7 +95,7 @@ export function MovementRows({ rows, timezone, full }: Props) {
           ))}
         </tbody>
       </table>
-      <ul className="border-t border-line sm:hidden">
+      <ul className={`border-t border-line ${full ? 'sm:hidden' : '@min-[720px]:hidden'}`}>
         {rows.map((row) => (
           <li key={row.id} className="border-b border-line px-4 py-3 last:border-0">
             <p className="flex justify-between gap-3">
@@ -112,6 +112,6 @@ export function MovementRows({ rows, timezone, full }: Props) {
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }

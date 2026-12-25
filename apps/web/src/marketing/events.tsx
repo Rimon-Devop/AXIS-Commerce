@@ -262,6 +262,7 @@ interface RowsProps {
   onSelect: (id: string) => void;
 }
 function EventRows({ rows, store, source, hours, selected, onSelect }: RowsProps) {
+  // Dates need the room. The inspector always shows the whole ID.
   const long = Number(hours) > 24;
   const time = (row: TrackedEvent) =>
     long ? dateTime(row.at, store.timezone) : clock(row.at, store.timezone, true);
@@ -282,15 +283,17 @@ function EventRows({ rows, store, source, hours, selected, onSelect }: RowsProps
     </button>
   );
   return (
-    <>
-      <table className="grid-table hidden sm:table">
+    <div className="@container">
+      <table className="grid-table hidden @min-[660px]:table">
         <thead>
           <tr>
             <th scope="col">Time</th>
             <th scope="col">Event</th>
-            <th scope="col" className="max-xl:hidden">
-              Event ID
-            </th>
+            {!long && (
+              <th scope="col" className="@max-[720px]:hidden">
+                Event ID
+              </th>
+            )}
             <th scope="col">Arrived from</th>
             <th scope="col" className="num">
               Value
@@ -309,7 +312,9 @@ function EventRows({ rows, store, source, hours, selected, onSelect }: RowsProps
                 {button(row)}
                 {row.test && <span className="pl-1.5 font-normal text-muted">Test</span>}
               </th>
-              <td className="text-muted max-xl:hidden">{row.eventId.slice(0, 8)}</td>
+              {!long && (
+                <td className="text-muted @max-[720px]:hidden">{row.eventId.slice(0, 8)}</td>
+              )}
               <td>{arrived(row)}</td>
               <td className="num">{value(row)}</td>
               <td>
@@ -319,9 +324,12 @@ function EventRows({ rows, store, source, hours, selected, onSelect }: RowsProps
           ))}
         </tbody>
       </table>
-      <ul className="sm:hidden">
+      <ul className="@min-[660px]:hidden">
         {rows.map((row) => (
-          <li key={row.id} className="relative border-b border-line px-4 py-3 last:border-0">
+          <li
+            key={row.id}
+            className={`relative border-b border-line px-4 py-3 last:border-0 hover:bg-canvas sm:px-5 ${row.id === selected ? 'bg-brand-tint/60' : ''}`}
+          >
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-semibold">
                 {button(row)}
@@ -339,6 +347,6 @@ function EventRows({ rows, store, source, hours, selected, onSelect }: RowsProps
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }
