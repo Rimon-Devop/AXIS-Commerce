@@ -4,7 +4,7 @@ import { assertMinor, CURRENCIES, type Currency } from './money';
  * Spreadsheets run cells that start like a formula, also after spaces or
  * control characters. A leading apostrophe makes them plain text.
  */
-const FORMULA = /^[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠]/u;
+export const FORMULA = /^[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠]/u;
 
 /** One text cell. Quoted when it has to be, never run as a formula. */
 export function csvText(value: string): string {
