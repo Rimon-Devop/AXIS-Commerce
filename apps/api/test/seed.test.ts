@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { AuditLog, Order, SessionModel, StoreModel, User, WorkspaceModel } from '../src/db/models';
 import { buildSeed } from '../src/seed/data';
-import { loadFirstSeed } from '../src/seed/load';
+import { fillWhenEmpty, loadFirstSeed } from '../src/seed/load';
 import { useSeededDatabase } from './harness';
 
 useSeededDatabase();
@@ -27,4 +27,18 @@ it('fills a hosted database only while nobody has used it, and never deletes', a
   expect(await SessionModel.countDocuments()).toBe(0);
   const unique = (await Order.listIndexes()).filter((index) => index.unique);
   expect(unique.length).toBeGreaterThan(0);
+});
+
+it('fills an empty database at the start once, and reports an interrupted fill', async () => {
+  const build = () => Promise.resolve(buildSeed('not a real hash'));
+  await User.db.dropDatabase();
+  expect(await fillWhenEmpty(build)).toBe(true);
+  const orders = await Order.countDocuments();
+  expect(await fillWhenEmpty(build)).toBe(false);
+  expect(await Order.countDocuments()).toBe(orders);
+
+  await User.db.dropDatabase();
+  await User.insertMany(buildSeed('not a real hash').users);
+  await expect(fillWhenEmpty(build)).rejects.toThrow('interrupted');
+  expect(await Order.countDocuments()).toBe(0);
 });

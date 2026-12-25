@@ -3,7 +3,7 @@ import type { Model } from 'mongoose';
 import { DEMO_WRITE_LIMIT } from '../src/db/command';
 import { Command, Membership, SessionModel, User, WorkspaceModel } from '../src/db/models';
 import { TENANT_MODELS } from '../src/db/scope';
-import { removeExpiredCopies } from '../src/services/demo';
+import { keepSpare, removeExpiredCopies } from '../src/services/demo';
 import { makeApp, openDemo, signIn, useSeededDatabase } from './harness';
 
 useSeededDatabase();
@@ -81,6 +81,32 @@ describe('a private demo copy', () => {
     const places = await visitor.get(`${W}/locations`).expect(200);
     expect(places.body.items.map((l: { code: string }) => l.code)).toContain('ATTIC');
     expect(await WorkspaceModel.countDocuments({ demoCopy: true })).toBe(1);
+  });
+
+  it('can wait ready for a visitor and is given to one only', async () => {
+    const waiting = () => WorkspaceModel.countDocuments({ demoCopy: true, spare: 'v1' });
+    expect(await keepSpare('v1', 5, 0)).toBe(true);
+    expect(await keepSpare('v1', 5, 0)).toBe(false);
+    const spare = await WorkspaceModel.findOne({ spare: 'v1' }).orFail();
+    const visitors = await Promise.all([openDemo(app), openDemo(app)]);
+    expect(await waiting()).toBe(0);
+    expect(await WorkspaceModel.countDocuments({ demoCopy: true })).toBe(2);
+    const lists = await Promise.all(visitors.map((v) => v.get(`${W}/orders?${HOME}`).expect(200)));
+    expect(lists[0]?.body.items[0].id).not.toBe(lists[1]?.body.items[0].id);
+    expect(lists[0]?.body.items).toHaveLength(lists[1]?.body.items.length);
+    // From now on it ends like any other copy.
+    const given = await WorkspaceModel.findById(spare._id).orFail();
+    expect(given.expiresAt?.getTime()).toBeLessThan(Date.now() + 61 * 60_000);
+  });
+
+  it('is prepared only in a quiet moment, within the limit and by this version', async () => {
+    await openDemo(app);
+    expect(await keepSpare('v1', 5)).toBe(false);
+    expect(await keepSpare('v1', 1, 0)).toBe(false);
+    expect(await keepSpare('v1', 5, 0)).toBe(true);
+    expect(await keepSpare('v2', 5, 0)).toBe(true);
+    expect(await WorkspaceModel.distinct('spare', { demoCopy: true })).toEqual([null, 'v2']);
+    expect(await WorkspaceModel.countDocuments({ demoCopy: true })).toBe(2);
   });
 
   it('is removed completely after it ends, and nothing else is', async () => {

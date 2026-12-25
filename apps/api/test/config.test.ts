@@ -21,3 +21,11 @@ it('refuses live providers and plain http in production', () => {
   expect(() => loadConfig({ ...valid, ALLOW_LIVE_PROVIDER_ACTIONS: 'true' })).toThrow();
   expect(() => loadConfig({ ...valid, NODE_ENV: 'production' })).toThrow(/https/);
 });
+
+it('takes the address from Render unless one is set, and fills only a demo', () => {
+  const RENDER_EXTERNAL_URL = 'https://axis.example.test';
+  const { APP_ORIGIN, ...rest } = valid;
+  expect(loadConfig({ ...rest, RENDER_EXTERNAL_URL }).APP_ORIGIN).toBe(RENDER_EXTERNAL_URL);
+  expect(loadConfig({ ...valid, RENDER_EXTERNAL_URL }).APP_ORIGIN).toBe(APP_ORIGIN);
+  expect(() => loadConfig({ ...valid, SEED_WHEN_EMPTY: 'true' })).toThrow(/DEMO_MODE/);
+});

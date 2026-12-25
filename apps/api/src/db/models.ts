@@ -82,6 +82,8 @@ const workspaceSchema = new Schema(
     referenceAt: { type: Date, default: null },
     /** A visitor's private copy. It keeps the slug of its original and is deleted when it expires. */
     demoCopy: { type: Boolean, default: false, required: true },
+    /** Set on a finished copy that waits for its visitor: the version of the app that made it. */
+    spare: { type: String, default: null },
     version: { ...whole(0), default: 0 },
     /** Raised by every change to the team, so two owners cannot remove each other at once. */
     teamVersion: { ...whole(0), default: 0 },
