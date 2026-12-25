@@ -22,6 +22,7 @@ import {
   text,
   version,
 } from './common';
+import { orderReturn } from './returns';
 
 export const ORDER_QUEUES = ['open', 'ready', 'late', 'unpaid', 'draft'] as const;
 export const ORDER_STATUS_FILTERS = ['sales', ...ORDER_STATUSES] as const;
@@ -102,6 +103,10 @@ export const orderDetailSchema = z.object({
       quantity: count,
       fulfilled: count,
       cancelled: count,
+      /** Units given back, once their return is completed. */
+      returned: count,
+      /** Units that were sent and are in no return yet. */
+      returnable: count,
       /** Units still to send. */
       remaining: count,
       unitPriceMinor: minor,
@@ -119,6 +124,11 @@ export const orderDetailSchema = z.object({
   totalMinor: minor,
   /** Simulated payment received. */
   paidMinor: minor,
+  /** Simulated refunds of completed returns, with their tax. */
+  refundedMinor: minor,
+  returns: z.array(orderReturn),
+  /** Whether you may start a return now. */
+  canReturn: z.boolean(),
   shipments: z.array(
     z.object({
       id: z.string(),

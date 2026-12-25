@@ -354,6 +354,7 @@ export async function getReceipt(
     shippingMinor: order.shippingMinor,
     taxMinor: order.taxMinor,
     totalMinor: order.totalMinor,
+    refundedMinor: order.refundedMinor ?? 0,
     shipments: shipments.map(({ at, trackingRef }) => ({ at: at.toISOString(), trackingRef })),
     manage: member ? { workspace: workspace.slug, orderId: String(orderId) } : null,
   };

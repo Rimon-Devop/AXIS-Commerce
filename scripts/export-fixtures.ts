@@ -14,6 +14,7 @@ writeFileSync(
     customers: seed.customers,
     orders: seed.orders,
     movements: seed.movements,
+    returns: seed.returns,
     reservations: seed.reservations,
     sources: seed.sources,
     trackingEvents: seed.trackingEvents,

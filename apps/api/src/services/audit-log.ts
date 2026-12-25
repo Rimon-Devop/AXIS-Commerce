@@ -6,7 +6,7 @@ import { afterCursor, encodeCursor } from './shared';
 
 type Resource = (typeof AUDITED)[number];
 const GROUPS: Record<'orders' | 'stock' | 'settings' | 'background', Resource[]> = {
-  orders: ['order', 'customer', 'report'],
+  orders: ['order', 'return', 'customer', 'report'],
   stock: ['product', 'inventory', 'location'],
   settings: ['workspace', 'store', 'member', 'invitation', 'source', 'automation'],
   background: ['integration', 'import', 'job'],
@@ -19,13 +19,15 @@ async function subjects(scope: WorkspaceScope, entries: AuditDoc[]): Promise<Map
       $in: entries.filter((e) => e.resourceType === type).map((e) => e.resourceId),
     }),
   });
-  const [orders, products, customers] = await Promise.all([
+  const [orders, returns, products, customers] = await Promise.all([
     scope.find('Order', those('order')),
+    scope.find('Return', those('return')),
     scope.find('Product', those('product')),
     scope.find('Customer', those('customer')),
   ]);
   return new Map([
     ...orders.map((row) => [String(row._id), row.orderNo] as const),
+    ...returns.map((row) => [String(row._id), row.returnNo] as const),
     ...products.map((row) => [String(row._id), row.title] as const),
     ...customers.map((row) => [String(row._id), row.displayName] as const),
   ]);

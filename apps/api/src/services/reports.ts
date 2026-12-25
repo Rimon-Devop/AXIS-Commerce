@@ -42,9 +42,14 @@ const count = (label: string): Column => ({ label, kind: 'count' });
 const money = (label: string): Column => ({ label, kind: 'money' });
 const percent = (label: string): Column => ({ label: `${label} (%)`, kind: 'percent' });
 
-const GOODS = [money('Gross sales'), money('Discounts'), money('Net sales')];
+const GOODS = [money('Gross sales'), money('Discounts'), money('Returns'), money('Net sales')];
 const VERSUS = [money('Previous net sales'), percent('Change')];
-const goods = (row: Figures): Cell[] => [row.grossMinor, row.discountMinor, row.netMinor];
+const goods = (row: Figures): Cell[] => [
+  row.grossMinor,
+  row.discountMinor,
+  row.returnedMinor,
+  row.netMinor,
+];
 
 const NAMES: Record<ReportType, string> = {
   days: 'Sales by day',
@@ -60,6 +65,8 @@ const STATES: Record<string, string> = {
   simulatedPaid: 'Paid (simulated)',
   simulatedFailed: 'Failed (simulated)',
   voided: 'Voided',
+  simulatedPartRefund: 'Part refunded (simulated)',
+  simulatedRefunded: 'Refunded (simulated)',
   unfulfilled: 'Unfulfilled',
   partiallyFulfilled: 'Part fulfilled',
   fulfilled: 'Fulfilled',
@@ -253,7 +260,8 @@ async function byOrder(scope: WorkspaceScope, selection: Selection, page: Page):
         order.units,
         order.merchandiseMinor,
         order.discountMinor,
-        order.merchandiseMinor - order.discountMinor,
+        order.returnedMinor ?? 0,
+        order.merchandiseMinor - order.discountMinor - (order.returnedMinor ?? 0),
         order.shippingMinor,
         order.taxMinor,
         order.totalMinor,

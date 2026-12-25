@@ -20,6 +20,7 @@ export * from './inventory';
 export * from './choices';
 export * from './integrations';
 export * from './orders';
+export * from './returns';
 export * from './sales';
 export * from './settings';
 export * from './shop';

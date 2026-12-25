@@ -263,6 +263,8 @@ function buildOrders(
       discountMinor: discounts[i] as number,
       fulfilledQuantity:
         partial && i > 0 ? 0 : fulfillment === 'fulfilled' || partial ? line.quantity : 0,
+      returnedQuantity: 0,
+      returnedMinor: 0,
     }));
     const taxMinor = applyBasisPoints(merchandiseMinor - discountMinor, TAX_BASIS_POINTS);
     return {
@@ -289,6 +291,8 @@ function buildOrders(
       shippingMinor: plan.shippingMinor,
       taxMinor,
       totalMinor: merchandiseMinor - discountMinor + plan.shippingMinor + taxMinor,
+      returnedMinor: 0,
+      refundedMinor: 0,
       orderedAt,
       sourceStatus: null as string | null,
       sourceUpdatedAt: null as Date | null,
@@ -314,6 +318,7 @@ const emptySeed = (): SeedData => ({
   reservations: [],
   fulfillments: [],
   payments: [],
+  returns: [],
   audits: [],
   notes: [],
   counters: [],
@@ -518,12 +523,14 @@ function addWorkspace(
       workspaceId,
       storeId,
       imported: store.type === 'imported',
+      returns: store.type === 'imported' ? 0 : store.shopOpen ? 7 : 1,
       manualChannelId: oid(`${storeKey}:channel:manual`),
       startedAt: new Date(REFERENCE_AT.getTime() - (store.days + 2) * DAY),
       endedAt: store.lastSyncAt ?? REFERENCE_AT,
       orders,
       balances,
       products: data.products.filter((product) => product.storeId === storeId),
+      place: (id) => locations.find((location) => location._id === id)?.name ?? '',
       operations,
       stockkeeper,
       oid,
@@ -533,6 +540,7 @@ function addWorkspace(
     data.reservations.push(...ledger.reservations);
     data.fulfillments.push(...ledger.fulfillments);
     data.payments.push(...ledger.payments);
+    data.returns.push(...ledger.returns);
     data.audits.push(...ledger.audits);
     if (store.type === 'native') {
       data.counters.push({

@@ -21,12 +21,16 @@ interface Sales {
   units: number;
   grossMinor: number;
   discountMinor: number;
+  returnedMinor: number;
   netMinor: number;
   totalMinor: number;
   unpaidMinor: number;
   cancelled: number;
   drafts: number;
-  products: Record<string, [orders: number, units: number, gross: number, discount: number]>;
+  products: Record<
+    string,
+    [orders: number, units: number, gross: number, discount: number, returned: number]
+  >;
   ordersSha256: string;
 }
 interface Period {
@@ -131,12 +135,16 @@ describe.each(Object.entries(stores))('%s', (slug, store) => {
         units: wanted.units,
         grossMinor: wanted.grossMinor,
         discountMinor: wanted.discountMinor,
+        returnedMinor: wanted.returnedMinor,
         netMinor: wanted.netMinor,
       });
     }
     const { current } = summary;
     expect(current.totalMinor).toBe(sales.totalMinor);
-    expect(current.netMinor + current.shippingMinor + current.taxMinor).toBe(current.totalMinor);
+    // The totals of the orders stay as they were placed, whatever came back later.
+    expect(
+      current.netMinor + current.returnedMinor + current.shippingMinor + current.taxMinor,
+    ).toBe(current.totalMinor);
     expect(current.unpaidMinor).toBe(sales.unpaidMinor);
     expect(summary.leftOut).toEqual({ cancelled: sales.cancelled, drafts: sales.drafts });
     if (complete) {
@@ -196,14 +204,17 @@ describe.each(Object.entries(stores))('%s', (slug, store) => {
     }
     expect(
       Object.fromEntries(
-        all.map((row) => [row.sku, [row.orderCount, row.units, row.grossMinor, row.discountMinor]]),
+        all.map((row) => [
+          row.sku,
+          [row.orderCount, row.units, row.grossMinor, row.discountMinor, row.returnedMinor],
+        ]),
       ),
     ).toEqual(sales.products);
     const net = all.map((row) => row.netMinor);
     expect(net).toEqual([...net].sort((a, b) => b - a));
     for (const row of all) {
-      const [, , gross, discount] = salesBefore.products[row.sku] ?? [0, 0, 0, 0];
-      expect(row.previousNetMinor).toBe(complete ? gross - discount : null);
+      const [, , gross, discount, returned] = salesBefore.products[row.sku] ?? [0, 0, 0, 0, 0];
+      expect(row.previousNetMinor).toBe(complete ? gross - discount - returned : null);
     }
   });
 

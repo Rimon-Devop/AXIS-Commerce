@@ -363,7 +363,7 @@ async function takeOrder(
 }
 
 /** Saves an order only if nobody changed it in the meantime. */
-async function saveOrder(
+export async function saveOrder(
   scope: WorkspaceScope,
   tx: ClientSession,
   order: OrderDoc,

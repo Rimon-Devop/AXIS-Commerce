@@ -23,6 +23,33 @@ now = instant(raw["referenceAt"])
 channel_names = {c["_id"]: c["name"] for c in raw["channels"]}
 
 
+def half_up(top, bottom):
+    return (2 * top + bottom) // (2 * bottom)
+
+
+def given_back(order):
+    """Completed returns: goods by SKU, and goods with tax. From the returns, not from the order."""
+    goods = defaultdict(int)
+    net = sum(i["unitPriceMinor"] * i["quantity"] - i["discountMinor"] for i in order["items"])
+    for entry in raw["returns"]:
+        if entry["orderId"] != order["_id"] or entry["status"] != "completed":
+            continue
+        for back in entry["items"]:
+            line = next(i for i in order["items"] if i["variantId"] == back["variantId"])
+            paid = line["unitPriceMinor"] * line["quantity"] - line["discountMinor"]
+            # The seed never returns the same product of an order twice.
+            assert line["sku"] not in goods
+            goods[line["sku"]] = half_up(paid * back["quantity"], line["quantity"])
+    total = sum(goods.values())
+    tax = half_up(half_up(net * 800, 10000) * total, net) if total else 0
+    return goods, total + tax
+
+
+def net_of(order):
+    sold = sum(i["unitPriceMinor"] * i["quantity"] - i["discountMinor"] for i in order["items"])
+    return sold - sum(given_back(order)[0].values())
+
+
 def period(orders, zone, first, last):
     net = count = 0
     days, channels = defaultdict(lambda: [0, 0]), defaultdict(lambda: [0, 0])
@@ -30,7 +57,7 @@ def period(orders, zone, first, last):
         local = instant(order["orderedAt"]).astimezone(zone).date()
         if order["status"] not in ("confirmed", "completed") or not first <= local <= last:
             continue
-        value = sum(i["unitPriceMinor"] * i["quantity"] - i["discountMinor"] for i in order["items"])
+        value = net_of(order)
         net, count = net + value, count + 1
         for bucket in (days[local.isoformat()], channels[channel_names[order["channelId"]]]):
             bucket[0] += value
@@ -53,17 +80,21 @@ def sales(orders, zone, first, last):
     lines = [i for o in counted for i in o["items"]]
     gross = sum(i["unitPriceMinor"] * i["quantity"] for i in lines)
     discount = sum(i["discountMinor"] for i in lines)
-    products = defaultdict(lambda: [0, 0, 0, 0])
+    returned = sum(sum(given_back(o)[0].values()) for o in counted)
+    products = defaultdict(lambda: [0, 0, 0, 0, 0])
     for item in lines:
         amount = item["unitPriceMinor"] * item["quantity"]
         for index, value in enumerate((1, item["quantity"], amount, item["discountMinor"])):
             products[item["sku"]][index] += value
+    for order in counted:
+        for sku, value in given_back(order)[0].items():
+            products[sku][4] += value
     rows = []
     for order in sorted(counted, key=lambda o: instant(o["orderedAt"]), reverse=True):
         net = sum(i["unitPriceMinor"] * i["quantity"] - i["discountMinor"] for i in order["items"])
         due = net + (net * 800 + 5000) // 10000 + order["shippingMinor"]
         local = instant(order["orderedAt"]).astimezone(zone).strftime("%Y-%m-%d %H:%M")
-        rows.append((order["orderNo"], local, net, due, order["paymentStatus"]))
+        rows.append((order["orderNo"], local, net_of(order), due, order["paymentStatus"]))
     written = "\n".join(f"{number},{at},{net / 100:.2f},{due / 100:.2f}" for number, at, net, due, _ in rows)
     return {
         "from": first.isoformat(),
@@ -71,7 +102,8 @@ def sales(orders, zone, first, last):
         "units": sum(i["quantity"] for i in lines),
         "grossMinor": gross,
         "discountMinor": discount,
-        "netMinor": gross - discount,
+        "returnedMinor": returned,
+        "netMinor": gross - discount - returned,
         "totalMinor": sum(r[3] for r in rows),
         "unpaidMinor": sum(r[3] for r in rows if r[4] == "unpaid"),
         "cancelled": sum(1 for o in placed if o["status"] == "cancelled"),
@@ -157,7 +189,7 @@ def after_sync(store, orders, zone, first, last):
         kept = order["externalId"] not in shop and order["status"] in ("confirmed", "completed")
         if kept and first <= local <= last:
             count += 1
-            net += sum(i["unitPriceMinor"] * i["quantity"] - i["discountMinor"] for i in order["items"])
+            net += net_of(order)
     for order in shop.values():
         local = instant(order["date_created_gmt"] + "Z").astimezone(zone).date()
         if order["status"] in ("cancelled", "refunded", "failed") or not first <= local <= last:
@@ -193,6 +225,10 @@ for store in raw["stores"]:
         assert discount == order["discountMinor"], order["orderNo"]
         assert tax == order["taxMinor"], order["orderNo"]
         assert goods - discount + tax + order["shippingMinor"] == order["totalMinor"], order["orderNo"]
+        back, refund = given_back(order)
+        assert sum(back.values()) == order["returnedMinor"], order["orderNo"]
+        assert {i["sku"]: i["returnedMinor"] for i in order["items"] if i["returnedMinor"]} == back
+        assert refund == order["refundedMinor"], order["orderNo"]
 
     waiting = [
         o
@@ -207,6 +243,17 @@ for store in raw["stores"]:
     balances = [b for b in raw["balances"] if b["storeId"] == store["_id"]]
     for balance in balances:
         assert balance["reserved"] == held[balance["variantId"]], balance["_id"]
+
+    # Units that came back in good condition entered stock once, damaged ones never.
+    returns = [r for r in raw["returns"] if r["storeId"] == store["_id"]]
+    good = sorted(
+        (r["orderId"], i["variantId"], i["restocked"]) for r in returns for i in r["items"] if i["restocked"]
+    )
+    assert good == sorted(
+        (m["orderId"], m["variantId"], m["onHandChange"])
+        for m in raw["movements"]
+        if m["storeId"] == store["_id"] and m["type"] == "returned"
+    )
 
     # Replay the ledger from nothing. It must never break the rule and must end at the balance.
     ledger, open_units = defaultdict(list), defaultdict(int)
@@ -235,7 +282,7 @@ for store in raw["stores"]:
         person = people[order["customerId"]]
         if order["status"] in ("confirmed", "completed"):
             person[1] += 1
-            person[2] += sum(i["unitPriceMinor"] * i["quantity"] - i["discountMinor"] for i in order["items"])
+            person[2] += net_of(order)
     ranked = sorted(people.values(), key=lambda p: (-p[2], p[0]))
     customers = {
         "total": len(people),
@@ -270,6 +317,10 @@ for store in raw["stores"]:
         "stockOut": sum(1 for a, _ in left if a <= 0),
         "stockLow": sum(1 for a, point in left if 0 < a <= point),
         "customers": customers,
+        "returns": {
+            s: sum(1 for r in returns if r["status"] == s)
+            for s in ("requested", "approved", "received", "completed", "rejected")
+        },
         "recordsFrom": min(
             instant(o["orderedAt"]).astimezone(zone).date() for o in orders
         ).isoformat(),

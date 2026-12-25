@@ -13,7 +13,13 @@ const LISTED = 50;
 
 /** The same definition of a sale and of net sales as the overview. */
 const isSale = { status: { $in: [...ELIGIBLE_ORDER_STATUSES] } };
-const net = { $subtract: ['$$sale.merchandiseMinor', '$$sale.discountMinor'] };
+/** Orders from before returns existed have no such field. */
+const netOf = (order: string) => ({
+  $subtract: [
+    `${order}.merchandiseMinor`,
+    { $add: [`${order}.discountMinor`, { $ifNull: [`${order}.returnedMinor`, 0] }] },
+  ],
+});
 const SEGMENTS = { none: 0, first: 1, returning: { $gte: 2 } } as const;
 const SORTS = {
   recent: { lastOrderAt: -1, displayName: 1, _id: 1 },
@@ -51,7 +57,7 @@ export async function listCustomers(
       {
         $set: {
           orderCount: { $size: '$sales' },
-          netSalesMinor: { $sum: { $map: { input: '$sales', as: 'sale', in: net } } },
+          netSalesMinor: { $sum: { $map: { input: '$sales', as: 'sale', in: netOf('$$sale') } } },
           lastOrderAt: { $max: '$sales.orderedAt' },
         },
       },
@@ -102,7 +108,7 @@ export async function getCustomer(scope: WorkspaceScope, id: string): Promise<Cu
         {
           $group: {
             _id: null,
-            net: { $sum: { $subtract: ['$merchandiseMinor', '$discountMinor'] } },
+            net: { $sum: netOf('$$ROOT') },
             count: { $sum: 1 },
             units: { $sum: '$units' },
             first: { $min: '$orderedAt' },

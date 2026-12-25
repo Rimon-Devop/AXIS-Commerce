@@ -70,22 +70,32 @@ const GOODS = {
   units: sum('units'),
   grossMinor: sum('merchandiseMinor'),
   discountMinor: sum('discountMinor'),
+  returnedMinor: sum('returnedMinor'),
 };
 interface Goods {
   orderCount: number;
   units: number;
   grossMinor: number;
   discountMinor: number;
+  returnedMinor: number;
 }
-const NOTHING: Goods = { orderCount: 0, units: 0, grossMinor: 0, discountMinor: 0 };
+const NOTHING: Goods = {
+  orderCount: 0,
+  units: 0,
+  grossMinor: 0,
+  discountMinor: 0,
+  returnedMinor: 0,
+};
 
-const figures = ({ orderCount, units, grossMinor, discountMinor }: Goods) => {
-  const netMinor = grossMinor - discountMinor;
+/** Orders and units stay as they were sold. A return only lowers the amount. */
+const figures = ({ orderCount, units, grossMinor, discountMinor, returnedMinor }: Goods) => {
+  const netMinor = grossMinor - discountMinor - returnedMinor;
   return {
     orderCount,
     units,
     grossMinor,
     discountMinor,
+    returnedMinor,
     netMinor,
     averageOrderMinor: averageOrderValue(netMinor, orderCount),
   };
@@ -99,6 +109,7 @@ const add = (rows: Goods[]): Goods =>
       units: total.units + row.units,
       grossMinor: total.grossMinor + row.grossMinor,
       discountMinor: total.discountMinor + row.discountMinor,
+      returnedMinor: total.returnedMinor + row.returnedMinor,
     }),
     NOTHING,
   );
@@ -182,6 +193,7 @@ export async function getSalesSummary(
     change: {
       gross: change(current.grossMinor, previous.grossMinor),
       discount: change(current.discountMinor, previous.discountMinor),
+      returned: change(current.returnedMinor, previous.returnedMinor),
       net: change(current.netMinor, previous.netMinor),
       orderCount: change(current.orderCount, previous.orderCount),
       units: change(current.units, previous.units),
@@ -283,6 +295,7 @@ const LINE = {
   units: { $sum: { $subtract: ['$items.quantity', '$items.cancelledQuantity'] } },
   grossMinor: sum('items.lineMinor'),
   discountMinor: sum('items.discountMinor'),
+  returnedMinor: sum('items.returnedMinor'),
 };
 const SORTS: Record<SalesProductsQuery['sort'], Record<string, 1 | -1>> = {
   net: { netMinor: -1, 'variant.sku': 1 },
@@ -311,7 +324,13 @@ export async function salesByProduct(
       })[];
     }>('Order', salesFilter(selection), [
       ...byVariant(),
-      { $set: { netMinor: { $subtract: ['$grossMinor', '$discountMinor'] } } },
+      {
+        $set: {
+          netMinor: {
+            $subtract: ['$grossMinor', { $add: ['$discountMinor', '$returnedMinor'] }],
+          },
+        },
+      },
       {
         $facet: {
           all: [{ $group: { _id: null, rows: { $sum: 1 }, net: sum('netMinor') } }],

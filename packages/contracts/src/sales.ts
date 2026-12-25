@@ -19,7 +19,9 @@ const goods = {
   units: count,
   grossMinor: minor,
   discountMinor: minor,
-  /** Gross minus discounts, without shipping or tax. */
+  /** Completed returns after discount, on the day of the original order. */
+  returnedMinor: minor,
+  /** Gross minus discounts and returns, without shipping or tax. */
   netMinor: minor,
   averageOrderMinor: minor.nullable(),
 };
@@ -46,6 +48,7 @@ export const salesSummarySchema = z.object({
   change: z.object({
     gross: ratio,
     discount: ratio,
+    returned: ratio,
     net: ratio,
     orderCount: ratio,
     units: ratio,

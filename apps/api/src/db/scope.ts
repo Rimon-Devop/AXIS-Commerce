@@ -19,6 +19,7 @@ import {
   Product,
   Receipt,
   Reservation,
+  ReturnModel,
   StoreModel,
   TrackingEvent,
   TrackingSource,
@@ -59,6 +60,7 @@ import {
   type ProductDoc,
   type ReceiptDoc,
   type ReservationDoc,
+  type ReturnDoc,
   type StoreDoc,
   type TrackingEventDoc,
   type TrackingSourceDoc,
@@ -86,6 +88,7 @@ export const TENANT_MODELS = {
   Product,
   Receipt,
   Reservation,
+  Return: ReturnModel,
   Store: StoreModel,
   TrackingEvent,
   TrackingSource,
@@ -121,6 +124,7 @@ interface Docs {
   Product: ProductDoc;
   Receipt: ReceiptDoc;
   Reservation: ReservationDoc;
+  Return: ReturnDoc;
   Store: StoreDoc;
   TrackingEvent: TrackingEventDoc;
   TrackingSource: TrackingSourceDoc;

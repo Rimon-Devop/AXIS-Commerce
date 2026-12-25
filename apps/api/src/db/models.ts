@@ -13,6 +13,8 @@ import {
   MOVEMENT_TYPES,
   ORDER_STATUSES,
   PAYMENT_STATUSES,
+  RETURN_REASONS,
+  RETURN_STATUSES,
   PROVIDERS,
 } from '@axis/commerce-domain';
 import {
@@ -248,6 +250,9 @@ const orderItemSchema = new Schema(
     fulfilledQuantity: whole(0),
     /** Closed after part of the order was sent. The amounts above exclude these units. */
     cancelledQuantity: { ...whole(0), default: 0 },
+    /** Changed only when a return is completed. The amount is after discount. */
+    returnedQuantity: { ...whole(0), default: 0 },
+    returnedMinor: { ...whole(0), default: 0 },
   },
   { _id: false, strict: 'throw' },
 );
@@ -279,6 +284,9 @@ const orderSchema = new Schema(
     shippingMinor: whole(0),
     taxMinor: whole(0),
     totalMinor: whole(0),
+    /** Goods of completed returns after discount, and the same with their tax. */
+    returnedMinor: { ...whole(0), default: 0 },
+    refundedMinor: { ...whole(0), default: 0 },
     orderedAt: { type: Date, required: true },
     // Imported orders only: what the other shop said last, so older news never wins.
     sourceStatus: { type: String, default: null },
@@ -399,8 +407,59 @@ noteSchema.pre('validate', function () {
 noteSchema.index({ workspaceId: 1, orderId: 1, at: -1 });
 noteSchema.index({ workspaceId: 1, customerId: 1, at: -1 });
 
+const counted = {
+  type: Number,
+  default: null,
+  min: 0,
+  validate: (value: unknown) => value === null || Number.isInteger(value),
+};
+const returnSchema = new Schema(
+  {
+    workspaceId,
+    storeId: id('Store'),
+    orderId: id('Order'),
+    returnNo: text,
+    status: { type: String, enum: RETURN_STATUSES, required: true },
+    reason: { type: String, enum: RETURN_REASONS, required: true },
+    note: { type: String, default: null, maxlength: 500 },
+    /** No payment service is connected. */
+    mode: { type: String, enum: ['simulated'], required: true },
+    items: {
+      type: [
+        new Schema(
+          {
+            variantId: id('Variant'),
+            sku: text,
+            title: text,
+            quantity: whole(1),
+            /** Null until the goods have arrived. Together they are the quantity. */
+            restocked: counted,
+            damaged: counted,
+            /** After discount. Set when the return is completed. */
+            amountMinor: { ...whole(0), default: 0 },
+          },
+          { _id: false, strict: 'throw' },
+        ),
+      ],
+      required: true,
+      validate: { validator: (v: unknown[]) => v.length > 0 && v.length <= 100 },
+    },
+    units: whole(1),
+    locationId: { type: Schema.Types.ObjectId, ref: 'Location', default: null },
+    goodsMinor: { ...whole(0), default: 0 },
+    taxMinor: { ...whole(0), default: 0 },
+    requestedAt: { type: Date, required: true },
+    version: { ...whole(0), default: 0 },
+  },
+  options,
+);
+returnSchema.index({ workspaceId: 1, storeId: 1, returnNo: 1 }, { unique: true });
+returnSchema.index({ workspaceId: 1, storeId: 1, status: 1, requestedAt: -1, _id: -1 });
+returnSchema.index({ workspaceId: 1, orderId: 1 });
+
 export const AUDITED = [
   'order',
+  'return',
   'product',
   'inventory',
   'location',
@@ -834,6 +893,7 @@ export const Order = model('Order', orderSchema);
 export const Movement = model('Movement', movementSchema);
 export const Reservation = model('Reservation', reservationSchema);
 export const Fulfillment = model('Fulfillment', fulfillmentSchema);
+export const ReturnModel = model('Return', returnSchema);
 export const Payment = model('Payment', paymentSchema);
 export const Receipt = model('Receipt', receiptSchema);
 export const Note = model('Note', noteSchema);
@@ -868,6 +928,7 @@ export type CustomerDoc = Doc<typeof customerSchema>;
 export type MovementDoc = Doc<typeof movementSchema>;
 export type ReservationDoc = Doc<typeof reservationSchema>;
 export type FulfillmentDoc = Doc<typeof fulfillmentSchema>;
+export type ReturnDoc = Doc<typeof returnSchema>;
 export type PaymentDoc = Doc<typeof paymentSchema>;
 export type ReceiptDoc = Doc<typeof receiptSchema>;
 export type NoteDoc = Doc<typeof noteSchema>;

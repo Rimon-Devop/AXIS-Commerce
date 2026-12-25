@@ -11,8 +11,11 @@ import type {
 import type { OrderDoc, StoreDoc } from '../db/models';
 import type { WorkspaceScope } from '../db/scope';
 import { notFound } from '../http/errors';
+import { returnsOfOrder } from './return-view';
 import { lateBefore, openOrdersFilter } from './dashboard';
 import { afterCursor, contains, encodeCursor, oid, requireStore } from './shared';
+
+const { trusted } = mongoose;
 
 function queueFilters(scope: WorkspaceScope, store: StoreDoc) {
   const open = openOrdersFilter(store);
@@ -138,6 +141,7 @@ export async function findOrder(
 export async function getOrder(scope: WorkspaceScope, id: string): Promise<OrderDetail> {
   const { order, store } = await findOrder(scope, id);
   const orderId = order._id;
+  const back = await returnsOfOrder(scope, order, store.type === 'native');
   const variantIds = order.items.map((item) => item.variantId);
   const [channel, reservations, locations, shipments, payment, notes, history, variants] =
     await Promise.all([
@@ -149,10 +153,10 @@ export async function getOrder(scope: WorkspaceScope, id: string): Promise<Order
       scope.find('Note', { orderId }, { sort: { at: -1, _id: -1 }, limit: 200 }),
       scope.find(
         'AuditLog',
-        { resourceType: 'order', resourceId: orderId },
+        { resourceId: trusted({ $in: [orderId, ...back.numbers.keys()] }) },
         { sort: { at: -1, _id: -1 }, limit: 200 },
       ),
-      scope.find('Variant', { _id: mongoose.trusted({ $in: variantIds }) }),
+      scope.find('Variant', { _id: trusted({ $in: variantIds }) }),
     ]);
   const placeOf = new Map(
     reservations.map((r) => [
@@ -176,7 +180,7 @@ export async function getOrder(scope: WorkspaceScope, id: string): Promise<Order
     channel: channel?.name ?? 'Unknown',
     externalId: order.externalId ?? null,
     currency: order.currency as OrderDetail['currency'],
-    items: order.items.map((item) => {
+    items: order.items.map((item, index) => {
       const variantId = String(item.variantId);
       return {
         variantId,
@@ -186,6 +190,8 @@ export async function getOrder(scope: WorkspaceScope, id: string): Promise<Order
         quantity: item.quantity,
         fulfilled: item.fulfilledQuantity,
         cancelled: item.cancelledQuantity,
+        returned: item.returnedQuantity ?? 0,
+        returnable: back.returnable[index] ?? 0,
         remaining: closed ? 0 : item.quantity - item.fulfilledQuantity - item.cancelledQuantity,
         unitPriceMinor: item.unitPriceMinor,
         lineMinor: item.lineMinor,
@@ -200,6 +206,9 @@ export async function getOrder(scope: WorkspaceScope, id: string): Promise<Order
     taxMinor: order.taxMinor,
     totalMinor: order.totalMinor,
     paidMinor: payment?.state === 'simulatedPaid' ? payment.amountMinor : 0,
+    refundedMinor: order.refundedMinor ?? 0,
+    returns: back.returns,
+    canReturn: back.canReturn,
     shipments: shipments.map((shipment) => ({
       id: String(shipment._id),
       at: shipment.at.toISOString(),
@@ -214,7 +223,10 @@ export async function getOrder(scope: WorkspaceScope, id: string): Promise<Order
     })),
     timeline: history.map((entry) => ({
       id: String(entry._id),
-      summary: entry.summary,
+      summary:
+        entry.resourceType === 'return'
+          ? `${back.numbers.get(String(entry.resourceId))}: ${entry.summary}`
+          : entry.summary,
       actor: entry.actorName,
       at: entry.at.toISOString(),
     })),

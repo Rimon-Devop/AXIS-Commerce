@@ -152,6 +152,7 @@ export const receiptSchema = z.object({
   shippingMinor: minor,
   taxMinor: minor,
   totalMinor: minor,
+  refundedMinor: minor,
   shipments: z.array(z.object({ at: instant, trackingRef: z.string() })),
   /** Set only for a visitor who also belongs to the workspace. */
   manage: z.object({ workspace: slug, orderId: z.string() }).nullable(),

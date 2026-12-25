@@ -1,9 +1,50 @@
 import type { Types } from 'mongoose';
-import { changeStock, type MovementType, type Stock } from '@axis/commerce-domain';
+import {
+  changeStock,
+  formatMinor,
+  priceReturn,
+  type MovementType,
+  type ReturnReason,
+  type ReturnStatus,
+  type Stock,
+} from '@axis/commerce-domain';
 import type { SeedOrder } from './data';
 
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
+const DAY = 24 * HOUR;
+
+/**
+ * The returns of a seeded shop. Each belongs to the newest completed order that is
+ * at least this many days old, and to no other return.
+ */
+const RETURNS: {
+  days: number;
+  status: ReturnStatus;
+  reason: ReturnReason;
+  note?: string;
+  rejected?: string;
+  damaged?: true;
+}[] = [
+  { days: 3, status: 'requested', reason: 'changedMind' },
+  {
+    days: 4,
+    status: 'requested',
+    reason: 'notAsDescribed',
+    note: 'Customer expected a darker finish.',
+  },
+  { days: 6, status: 'approved', reason: 'wrongItem' },
+  { days: 9, status: 'received', reason: 'changedMind' },
+  { days: 12, status: 'completed', reason: 'changedMind' },
+  { days: 15, status: 'rejected', reason: 'other', rejected: 'The item shows signs of use' },
+  {
+    days: 19,
+    status: 'completed',
+    reason: 'damaged',
+    note: 'Photo of the broken rim received.',
+    damaged: true,
+  },
+];
 
 export type Row = Record<string, unknown> & { _id: Types.ObjectId };
 export interface Person {
@@ -19,12 +60,15 @@ interface LedgerPlan {
   workspaceId: Types.ObjectId;
   storeId: Types.ObjectId;
   imported: boolean;
+  /** How many of the returns below this store has. */
+  returns: number;
   manualChannelId: Types.ObjectId;
   startedAt: Date;
   endedAt: Date;
   orders: SeedOrder[];
   balances: Balance[];
   products: Row[];
+  place: (locationId: Types.ObjectId) => string;
   operations: Person;
   stockkeeper: Person;
   oid: (name: string) => Types.ObjectId;
@@ -35,6 +79,7 @@ export interface Ledger {
   reservations: Row[];
   fulfillments: Row[];
   payments: Row[];
+  returns: Row[];
   audits: Row[];
 }
 
@@ -58,6 +103,7 @@ export function buildLedger(plan: LedgerPlan): Ledger {
     reservations: [],
     fulfillments: [],
     payments: [],
+    returns: [],
     audits: [],
   };
   const events = new Map<string, Event[]>(plan.balances.map((b) => [String(b.variantId), []]));
@@ -93,6 +139,18 @@ export function buildLedger(plan: LedgerPlan): Ledger {
       plan.startedAt,
       plan.imported ? null : stockkeeper,
     );
+  }
+
+  /** Orders and what happens to them after they were sent. */
+  const stories = new Map<SeedOrder, (typeof RETURNS)[number]>();
+  for (const story of RETURNS.slice(0, plan.returns)) {
+    const order = plan.orders.findLast(
+      (candidate) =>
+        candidate.status === 'completed' &&
+        !stories.has(candidate) &&
+        plan.endedAt.getTime() - candidate.orderedAt.getTime() >= story.days * DAY,
+    );
+    if (order) stories.set(order, story);
   }
 
   for (const order of plan.orders) {
@@ -187,6 +245,91 @@ export function buildLedger(plan: LedgerPlan): Ledger {
       const rest = order.status === 'completed' ? 'order completed' : 'more to follow';
       const summary = `${units} ${units === 1 ? 'unit' : 'units'} sent, ${rest}`;
       audit('order', id, 'order.fulfilled', summary, doneAt, operations);
+    }
+    const story = stories.get(order);
+    // One unit of the first line comes back.
+    const line = order.items[0];
+    if (story && line) {
+      const returnId = oid(`return:${String(id)}`);
+      const left = plan.endedAt.getTime() - doneAt.getTime();
+      const after = (part: number) => new Date(doneAt.getTime() + left * part);
+      const step = (name: string, summary: string, part: number, who: Person) =>
+        audit('return', returnId, `return.${name}`, summary, after(part), who);
+      const reached = (...states: ReturnStatus[]) => states.includes(story.status);
+      const arrived = reached('received', 'completed');
+      const restocked = story.damaged ? 0 : 1;
+      const { locationId } = plan.balances.find((b) =>
+        b.variantId.equals(line.variantId),
+      ) as Balance;
+      const refund = priceReturn(
+        order.items.map((item) => ({
+          sold: item.quantity,
+          netMinor: item.lineMinor - item.discountMinor,
+          returnedBefore: 0,
+          returning: item === line ? 1 : 0,
+        })),
+        order.taxMinor,
+      );
+      const done = story.status === 'completed';
+      step('requested', 'Return of 1 unit requested', 0.3, operations);
+      if (story.rejected) step('rejected', `Return rejected: ${story.rejected}`, 0.4, operations);
+      if (reached('approved') || arrived) step('approved', 'Return approved', 0.4, operations);
+      if (arrived) {
+        const where = restocked
+          ? `1 unit back in stock at ${plan.place(locationId)}`
+          : '1 unit damaged';
+        step('received', `Goods received: ${where}`, 0.7, stockkeeper);
+        if (restocked) {
+          happened(line.variantId, {
+            at: after(0.7),
+            type: 'returned',
+            by: stockkeeper,
+            orderId: id,
+            onHand: 1,
+            reserved: 0,
+          });
+        }
+      }
+      if (done) {
+        const amount = formatMinor(refund.refundMinor, order.currency);
+        step(
+          'completed',
+          `Simulated refund of ${amount} recorded. No money moved`,
+          0.75,
+          operations,
+        );
+        line.returnedQuantity = 1;
+        line.returnedMinor = refund.goodsMinor;
+        order.returnedMinor = refund.goodsMinor;
+        order.refundedMinor = refund.refundMinor;
+        order.paymentStatus = 'simulatedPartRefund';
+      }
+      ledger.returns.push({
+        _id: returnId,
+        ...base,
+        orderId: id,
+        returnNo: `${order.orderNo}-R1`,
+        status: story.status,
+        reason: story.reason,
+        note: story.note ?? null,
+        mode: 'simulated',
+        items: [
+          {
+            variantId: line.variantId,
+            sku: line.sku,
+            title: line.title,
+            quantity: 1,
+            restocked: arrived ? restocked : null,
+            damaged: arrived ? 1 - restocked : null,
+            amountMinor: done ? refund.goodsMinor : 0,
+          },
+        ],
+        units: 1,
+        locationId: arrived && restocked ? locationId : null,
+        goodsMinor: done ? refund.goodsMinor : 0,
+        taxMinor: done ? refund.taxMinor : 0,
+        requestedAt: after(0.3),
+      });
     }
     if (cancelled) {
       const summary = 'Order cancelled: Customer changed their mind';

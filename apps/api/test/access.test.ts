@@ -14,6 +14,7 @@ import {
   Notification,
   Order,
   Product,
+  ReturnModel,
   StoreModel,
   TrackingEvent,
   TrackingSource,
@@ -43,7 +44,8 @@ type Resource =
   | 'import'
   | 'store'
   | 'member'
-  | 'invitation';
+  | 'invitation'
+  | 'return';
 /** Every workspace route: which query it needs and what its `:id` or its source refers to. */
 const ROUTES: Record<string, { store?: string; source?: string; id?: Resource }> = {
   'get ': {},
@@ -65,6 +67,13 @@ const ROUTES: Record<string, { store?: string; source?: string; id?: Resource }>
   'post /orders/:id/fulfill': { id: 'order' },
   'post /orders/:id/cancel': { id: 'order' },
   'post /orders/:id/notes': { id: 'order' },
+  'post /orders/:id/returns': { id: 'order' },
+  'get /returns': { store: '' },
+  'get /returns/:id': { id: 'return' },
+  'post /returns/:id/approve': { id: 'return' },
+  'post /returns/:id/reject': { id: 'return' },
+  'post /returns/:id/receive': { id: 'return' },
+  'post /returns/:id/complete': { id: 'return' },
   'get /sales/summary': { store: PERIOD },
   'get /sales/trend': { store: PERIOD },
   'get /sales/channels': { store: PERIOD },
@@ -198,6 +207,7 @@ beforeAll(async () => {
       }),
       import: await ImportRun.create({ ...file, headers: ['a', 'b'], rowCount: 1 }),
       store,
+      return: await ReturnModel.findOne({ storeId }),
       member: await Membership.findOne({ ...own, role: 'owner' }),
       invitation: await Invitation.create({
         ...{ ...own, email: 'new@example.test', role: 'support', invitedBy: 'Test' },
@@ -307,6 +317,15 @@ it('refuses writes to records of another workspace, with valid input', async () 
   await user.post(`${order}/notes`).send({ body: 'Test' }).expect(404);
   await user.post(`${order}/fulfill`).send({ version: 0, items }).expect(404);
   await user.patch(order).send({ version: 0, items, customerId }).expect(404);
+  await user.post(`${order}/returns`).send({ version: 0, items, reason: 'other' }).expect(404);
+  const entry = `/workspaces/tarnwood/returns/${other.return}`;
+  await user.post(`${entry}/approve`).send({ version: 0 }).expect(404);
+  await user.post(`${entry}/reject`).send({ version: 0, reason: 'Test' }).expect(404);
+  await user
+    .post(`${entry}/receive`)
+    .send({ version: 0, items: [{ variantId: other.variant, restocked: 1 }] })
+    .expect(404);
+  await user.post(`${entry}/complete`).send({ version: 0, refundMinor: 0 }).expect(404);
   const customer = `/workspaces/tarnwood/customers/${other.customer}`;
   await user
     .patch(`${customer}/tags`)
