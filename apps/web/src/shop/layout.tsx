@@ -1,13 +1,14 @@
 import '@fontsource-variable/familjen-grotesk';
 import { ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
-import { Link, Outlet, ScrollRestoration } from 'react-router';
+import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { plural } from '../format';
 import { isMissing } from '../ui/missing';
 import { Failed } from '../ui/states';
 import { useCartItems } from './cart';
 import { useCatalog } from './catalog-query';
 import { ConsentBar, ConsentDialog } from './consent';
+import { pageOf, useTrack } from './tracking';
 import { useStoreSlug, Wide } from './ui';
 
 export default function ShopLayout() {
@@ -18,6 +19,8 @@ export default function ShopLayout() {
   const inCart = items.reduce((sum, item) => sum + item.quantity, 0);
   const missing = isMissing(catalog.error);
   const name = catalog.data?.store.name;
+  const { pathname } = useLocation();
+  useTrack(slug, 'PageView', name ? pathname : null, { page: pageOf(pathname) });
 
   return (
     <div className="shop flex flex-col">

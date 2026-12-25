@@ -1,40 +1,11 @@
 import { useState } from 'react';
 import { Modal } from '../ui/modal';
-import { Wide } from './ui';
-import { load, parse, useStored, write } from './storage';
-
-const KEY = 'shop-consent';
-/** Raise it when the purposes change, so everybody is asked again. */
-export const CONSENT_VERSION = 1;
-
-interface Consent {
-  version: number;
-  analytics: boolean;
-  marketing: boolean;
-  decidedAt: string;
-}
-function clean(value: unknown): Consent | null {
-  const consent = value as Partial<Consent> | null;
-  return consent?.version === CONSENT_VERSION &&
-    typeof consent.analytics === 'boolean' &&
-    typeof consent.marketing === 'boolean'
-    ? (consent as Consent)
-    : null;
-}
-/** Null until the visitor decides, which counts as no. */
-export const currentConsent = () => clean(load(KEY));
-
-const decide = (analytics: boolean, marketing: boolean) =>
-  write(KEY, {
-    version: CONSENT_VERSION,
-    analytics,
-    marketing,
-    decidedAt: new Date().toISOString(),
-  } satisfies Consent);
+import { useStoreSlug, Wide } from './ui';
+import { currentConsent, decide, useConsent } from './tracking';
 
 export function ConsentBar({ onChoose }: { onChoose: () => void }) {
-  const decided = clean(parse(useStored(KEY)));
-  if (decided) return null;
+  const slug = useStoreSlug();
+  if (useConsent()) return null;
   return (
     <section
       aria-label="Privacy choice"
@@ -42,13 +13,13 @@ export function ConsentBar({ onChoose }: { onChoose: () => void }) {
     >
       <Wide className="flex flex-wrap items-center gap-x-8 gap-y-3">
         <p className="min-w-0 flex-1 basis-80 text-[15px] leading-snug">
-          May this shop measure visits? Nothing is measured yet, and ordering works either way.
+          May this shop measure your visit? Nothing leaves this demo, and ordering works either way.
         </p>
         <div className="flex flex-wrap gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
-          <button type="button" className="control" onClick={() => decide(false, false)}>
+          <button type="button" className="control" onClick={() => decide(slug, false, false)}>
             No
           </button>
-          <button type="button" className="control" onClick={() => decide(true, true)}>
+          <button type="button" className="control" onClick={() => decide(slug, true, true)}>
             Yes
           </button>
           <button type="button" className="control max-sm:col-span-2" onClick={onChoose}>
@@ -61,11 +32,20 @@ export function ConsentBar({ onChoose }: { onChoose: () => void }) {
 }
 
 const PURPOSES = [
-  ['analytics', 'Visits', 'Which products are seen and added to a cart, without your name.'],
-  ['marketing', 'Advertising', 'Whether an advert led to a visit or an order.'],
+  [
+    'analytics',
+    'Visits',
+    'Which pages and products are seen and what goes into the cart, without your name.',
+  ],
+  [
+    'marketing',
+    'Advertising',
+    'Hands the same steps to a simulated advertising service inside this demo.',
+  ],
 ] as const;
 
 export function ConsentDialog({ onClose }: { onClose: () => void }) {
+  const slug = useStoreSlug();
   const [choice, setChoice] = useState(() => {
     const { analytics = false, marketing = false } = currentConsent() ?? {};
     return { analytics, marketing };
@@ -75,12 +55,13 @@ export function ConsentDialog({ onClose }: { onClose: () => void }) {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          decide(choice.analytics, choice.marketing);
+          decide(slug, choice.analytics, choice.marketing);
           onClose();
         }}
       >
         <p className="text-muted">
-          Your choice stays on this device. No measurement is built yet, so nothing is sent today.
+          You can change this at any time. What is measured stays in your private demo copy and is
+          deleted with it. No advertising company receives anything.
         </p>
         <ul className="my-4 divide-y divide-line border-y border-line">
           <li className="py-3">

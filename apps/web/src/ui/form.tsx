@@ -6,13 +6,15 @@ interface Command<T> {
   method?: 'POST' | 'PATCH';
   path: string;
   onSuccess: (result: T) => void;
+  /** Sent along, but not part of what makes two requests the same. */
+  extra?: () => object;
 }
 
 /**
  * Sends a change. A retry of the same change keeps its key, so it can never be
  * applied twice, even when the first answer was lost on the way.
  */
-export function useCommand<T = unknown>({ method = 'POST', path, onSuccess }: Command<T>) {
+export function useCommand<T = unknown>({ method = 'POST', path, onSuccess, extra }: Command<T>) {
   const attempt = useRef({ content: '', key: '' });
   return useMutation<T, Error, object>({
     mutationFn: (body) => {
@@ -20,7 +22,7 @@ export function useCommand<T = unknown>({ method = 'POST', path, onSuccess }: Co
       if (attempt.current.content !== content) {
         attempt.current = { content, key: crypto.randomUUID() };
       }
-      return command<T>(method, path, body, attempt.current.key);
+      return command<T>(method, path, { ...body, ...extra?.() }, attempt.current.key);
     },
     onSuccess: (result) => {
       attempt.current = { content: '', key: '' };

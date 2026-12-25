@@ -9,6 +9,7 @@ import { useParamsState } from '../ui/filters';
 import { isMissing } from '../ui/missing';
 import { Failed, Loading, Skeleton } from '../ui/states';
 import { MAX_LINES, setQuantity, useCartItems } from './cart';
+import { track, useTrack } from './tracking';
 import { Missing, Notice, Picture, useStoreSlug, Wide } from './ui';
 
 export default function ShopProductPage() {
@@ -50,6 +51,7 @@ function Product({ product }: { product: ShopProduct }) {
   const variant = (product.variants.find((item) => item.sku === param('variant')) ??
     product.variants.find((item) => item.stock !== 'out') ??
     product.variants[0]) as ShopVariant;
+  useTrack(slug, 'ViewContent', product.slug, { items: [{ sku: variant.sku, quantity: 1 }] });
   return (
     <Wide className="pt-5 sm:pt-8">
       <title>{`${product.title} · ${product.store.name}`}</title>
@@ -157,6 +159,7 @@ function AddToCart({ variant }: { variant: ShopVariant }) {
           disabled={left === 0 || full}
           onClick={() => {
             setQuantity(slug, variant.sku, inCart + amount);
+            track(slug, 'AddToCart', { items: [{ sku: variant.sku, quantity: amount }] });
             setAmount(1);
             setAdded(true);
           }}

@@ -7,6 +7,7 @@ import { money, plural } from '../format';
 import { useCommand } from '../ui/form';
 import { Failed, Loading, Skeleton } from '../ui/states';
 import { emptyCart, useCart, useCartItems } from './cart';
+import { flush, orderTracking, track, useTrack } from './tracking';
 import { Missing, Notice, Totals, useStoreSlug, Wide } from './ui';
 
 export default function CheckoutPage() {
@@ -43,16 +44,26 @@ function Form({ cart, updating }: { cart: Cart; updating: boolean }) {
   const navigate = useNavigate();
   const items = useCartItems(slug);
   const [payment, setPayment] = useState<'approve' | 'decline'>('approve');
+  const sold = cart.lines.filter((line) => line.state !== 'gone');
+  useTrack(slug, 'InitiateCheckout', sold.length ? 'open' : null, {
+    items: sold.map(({ sku, quantity }) => ({ sku, quantity })),
+  });
   const session = useQuery({ queryKey: SESSION_KEY, queryFn: loadSession, staleTime: Infinity });
   /** Orders need a workspace of the visitor's own. */
   const needsCopy = !session.data || session.data.demo === 'shared';
   const open = useMutation({
     mutationFn: () => post<Session>('/demo/sessions'),
-    onSuccess: (result) => queryClient.setQueryData(SESSION_KEY, result),
+    onSuccess: (result) => {
+      queryClient.setQueryData(SESSION_KEY, result);
+      flush(slug);
+    },
   });
   const order = useCommand<Checkout>({
     path: `/public/stores/${slug}/checkout`,
-    onSuccess: async ({ receiptToken }) => {
+    extra: () => orderTracking(slug),
+    onSuccess: async ({ receiptToken, purchaseEvent }) => {
+      // The one place that reports a purchase, so opening the receipt again never does.
+      if (purchaseEvent) track(slug, 'Purchase', {}, purchaseEvent);
       await navigate(`/shop/${slug}/order/${receiptToken}`, { replace: true });
       emptyCart(slug);
     },
