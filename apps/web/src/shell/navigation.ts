@@ -1,5 +1,5 @@
 import type { Permission } from '@axis/contracts/permissions';
-import { LayoutDashboard, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, ReceiptText, Tag, Warehouse, type LucideIcon } from 'lucide-react';
 
 interface NavItem {
   label: string;
@@ -11,13 +11,14 @@ interface NavItem {
 /** Only screens that work. */
 export const NAVIGATION: NavItem[] = [
   { label: 'Overview', path: 'overview', icon: LayoutDashboard, permission: 'overview:read' },
+  { label: 'Orders', path: 'orders', icon: ReceiptText, permission: 'orders:read' },
+  { label: 'Products', path: 'products', icon: Tag, permission: 'products:read' },
+  { label: 'Inventory', path: 'inventory', icon: Warehouse, permission: 'inventory:read' },
 ];
 
 /** Shown as plain text, never as links. */
 export const PLANNED = [
-  'Orders and fulfillment',
-  'Products',
-  'Inventory',
+  'Fulfillment queue',
   'Customers',
   'Sales and reports',
   'Pixels and events',

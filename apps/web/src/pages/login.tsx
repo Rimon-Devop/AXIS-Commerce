@@ -66,7 +66,7 @@ export function Login() {
 
   if (session.data) {
     const first = session.data.workspaces[0];
-    return <Navigate to={next ?? (first ? `/app/${first.slug}/overview` : '/app')} replace />;
+    return <Navigate to={next ?? (first ? `/app/${first.slug}` : '/app')} replace />;
   }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {

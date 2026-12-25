@@ -1,13 +1,24 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, ChevronsUpDown, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { Link, Navigate, NavLink, Outlet, useLocation, useParams } from 'react-router';
-import type { Session, Workspace } from '@axis/contracts';
+import {
+  Link,
+  Navigate,
+  NavLink,
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router';
+import type { LowStock, OrderQueues, Session, Workspace } from '@axis/contracts';
 import { ROLE_LABELS } from '@axis/contracts/permissions';
 import { get, loadSession, post, queryClient, SESSION_KEY } from '../api';
+import { pickStore } from '../ui/filters';
 import { Wordmark, Mark } from '../ui/logo';
 import { Popup } from '../ui/popup';
 import { Failed, Loading, Skeleton } from '../ui/states';
+import { Toast } from '../ui/toast';
 import { NAVIGATION, PLANNED } from './navigation';
 
 export interface ShellContext {
@@ -66,42 +77,84 @@ function WorkspaceSwitcher({ session, current }: { session: Session; current: Wo
   );
 }
 
-function SideNav({ session, workspace }: { session: Session; workspace: Workspace }) {
+/** Open orders and stock problems, from the same endpoints as the screens. */
+function useBadges(workspace: Workspace, store: string | undefined) {
+  const { slug, permissions } = workspace;
+  const api = `/workspaces/${slug}`;
+  const queues = useQuery({
+    queryKey: ['order-queues', slug, store],
+    queryFn: () => get<OrderQueues>(`${api}/orders/queues`, { store }),
+    enabled: !!store && permissions.includes('orders:read'),
+  });
+  const stock = useQuery({
+    queryKey: ['stock-problems', slug, store],
+    queryFn: () => get<LowStock>(`${api}/dashboard/low-stock`, { store, limit: '1' }),
+    enabled: !!store && permissions.includes('overview:read'),
+  });
+  return {
+    orders: [queues.data?.open, 'waiting to be sent'],
+    inventory: [stock.data?.total, 'low or out of stock'],
+  } as Record<string, [number | undefined, string] | undefined>;
+}
+
+interface SideNavProps {
+  session: Session;
+  workspace: Workspace;
+  /** Icons only between phone and desktop widths. The menu has the rest. */
+  rail?: boolean;
+}
+function SideNav({ session, workspace, rail = false }: SideNavProps) {
+  const [params] = useSearchParams();
+  const store = pickStore(workspace, params.get('store'))?.slug;
+  const badges = useBadges(workspace, store);
   const items = NAVIGATION.filter((item) => workspace.permissions.includes(item.permission));
+  const wide = rail ? 'max-lg:hidden' : '';
   return (
     <>
-      <div className="px-3 pb-4">
+      <div className={`px-3 pb-4 ${wide}`}>
         <WorkspaceSwitcher session={session} current={workspace} />
       </div>
-      <nav aria-label="Main" className="relative ml-5 pb-6">
+      <nav aria-label="Main" className={`relative ml-5 pb-6 ${rail ? 'max-lg:ml-2' : ''}`}>
         <span aria-hidden className="absolute inset-y-1 left-0 w-px bg-nav-line" />
         <ul>
-          {items.map(({ label, path, icon: Icon }) => (
-            <li key={path}>
-              <NavLink
-                to={`/app/${workspace.slug}/${path}`}
-                className="group relative mr-3 ml-2 flex min-h-10 items-center gap-2.5 rounded-md px-2 aria-[current=page]:bg-nav-raised aria-[current=page]:font-semibold aria-[current=page]:text-white"
-              >
-                <span
-                  aria-hidden
-                  className="absolute top-1/2 -left-3.5 hidden h-0.5 w-3.5 -translate-y-1/2 bg-nav-tick group-aria-[current=page]:block"
-                />
-                <Icon size={18} strokeWidth={1.75} aria-hidden />
+          {items.map(({ label, path, icon: Icon }) => {
+            const [amount, meaning] = badges[path] ?? [];
+            return (
+              <li key={path}>
+                <NavLink
+                  to={`/app/${workspace.slug}/${path}${store ? `?store=${store}` : ''}`}
+                  title={rail ? label : undefined}
+                  className={`group relative mr-3 ml-2 flex min-h-10 items-center gap-2.5 rounded-md px-2 aria-[current=page]:bg-nav-raised aria-[current=page]:font-semibold aria-[current=page]:text-white ${rail ? 'max-lg:mr-2 max-lg:min-h-11 max-lg:justify-center' : ''}`}
+                >
+                  <span
+                    aria-hidden
+                    className={`absolute top-1/2 -left-3.5 hidden h-0.5 w-3.5 -translate-y-1/2 bg-nav-tick group-aria-[current=page]:block ${rail ? 'max-lg:-left-2 max-lg:w-2' : ''}`}
+                  />
+                  <Icon size={18} strokeWidth={1.75} aria-hidden />
+                  <span className={rail ? 'max-lg:sr-only' : ''}>{label}</span>
+                  {!!amount && (
+                    <span className={`ml-auto text-[13px] font-normal tabular-nums ${wide}`}>
+                      {amount}
+                      <span className="sr-only"> {meaning}</span>
+                    </span>
+                  )}
+                </NavLink>
+              </li>
+            );
+          })}
+        </ul>
+        <div className={wide}>
+          <h2 className="mt-6 mb-1 pl-4 font-sans text-xs font-medium tracking-normal text-nav-muted">
+            Planned, not built yet
+          </h2>
+          <ul className="pl-4 text-[13px] text-nav-muted">
+            {PLANNED.map((label) => (
+              <li key={label} className="py-1.5">
                 {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-        <h2 className="mt-6 mb-1 pl-4 font-sans text-xs font-medium tracking-normal text-nav-muted">
-          Planned, not built yet
-        </h2>
-        <ul className="pl-4 text-[13px] text-nav-muted">
-          {PLANNED.map((label) => (
-            <li key={label} className="py-1.5">
-              {label}
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
       </nav>
     </>
   );
@@ -202,8 +255,8 @@ function AccountMenu({ session }: { session: Session }) {
 function ShellSkeleton() {
   return (
     <Loading label="Loading workspace">
-      <div className="min-h-dvh lg:pl-60">
-        <div className="fixed inset-y-0 left-0 hidden w-60 bg-nav lg:block" />
+      <div className="min-h-dvh sm:pl-17 lg:pl-60">
+        <div className="fixed inset-y-0 left-0 hidden w-17 bg-nav sm:block lg:w-60" />
         <div className="h-16 border-b border-line bg-panel" />
         <div className="space-y-6 p-4 sm:p-8">
           <Skeleton className="h-8 w-44" />
@@ -259,24 +312,26 @@ export function Shell() {
 
   const context: ShellContext = { workspace: workspace.data };
   return (
-    <div className="min-h-dvh lg:pl-60">
+    <div className="min-h-dvh sm:pl-17 lg:pl-60">
+      <ScrollRestoration />
+      <Toast />
       <a
         href="#main"
         className="sr-only z-50 rounded-control bg-panel px-4 py-3 font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         Skip to content
       </a>
-      <aside className="on-dark fixed inset-y-0 left-0 z-20 hidden w-60 overflow-y-auto bg-nav text-nav-text lg:block">
-        <div className="px-5 pt-5 pb-5">
+      <aside className="on-dark fixed inset-y-0 left-0 z-20 hidden w-17 overflow-y-auto bg-nav text-nav-text sm:block lg:w-60">
+        <div className="px-5 pt-5 pb-5 max-lg:hidden">
           <Wordmark />
         </div>
-        <SideNav session={session.data} workspace={workspace.data} />
+        <div className="grid h-16 place-items-center text-white lg:hidden">
+          <Mark size={22} />
+        </div>
+        <SideNav rail session={session.data} workspace={workspace.data} />
       </aside>
       <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-line bg-panel px-2 sm:h-16 sm:px-6 lg:px-8">
         <Drawer session={session.data} workspace={workspace.data} />
-        <span className="hidden text-ink sm:block lg:hidden">
-          <Mark size={20} />
-        </span>
         <p className="truncate font-medium">{workspace.data.name}</p>
         <span className="flex-1" />
         {workspace.data.demo && (
