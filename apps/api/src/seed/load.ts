@@ -14,6 +14,7 @@ import {
   InboxMessage,
   Integration,
   InventoryBalance,
+  Invitation,
   JobModel,
   Location,
   Membership,
@@ -72,11 +73,20 @@ const MODELS: Record<keyof SeedData, unknown> = {
 export async function loadSeed(data: SeedData): Promise<Record<string, number>> {
   await SessionModel.deleteMany({});
   await Command.deleteMany({});
+  await Invitation.deleteMany({});
   await Receipt.deleteMany({});
   await ImportRun.deleteMany({});
   await DailySummaryModel.deleteMany({});
   for (const model of Object.values(MODELS) as Model<unknown>[]) await model.deleteMany({});
   // Unique rules hold from the first row on.
+  await createIndexes();
+  return insertSeed(data);
+}
+
+/** Fills a database that nobody has used yet, wherever it runs. Never deletes anything. */
+export async function loadFirstSeed(data: SeedData): Promise<Record<string, number>> {
+  const used = await Promise.all([User.exists({}), WorkspaceModel.exists({}), Order.exists({})]);
+  if (used.some(Boolean)) throw new Error('This database already holds data. Nothing was changed.');
   await createIndexes();
   return insertSeed(data);
 }
