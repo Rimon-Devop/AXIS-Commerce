@@ -81,7 +81,7 @@ export async function dispatch(scope: WorkspaceScope, filter: Record<string, unk
   for (const { _id } of waiting) await attempt(scope, _id);
 }
 
-/** Sends what is due anywhere. Called on a timer, so retries need nobody watching. */
+/** Sends what is due anywhere. The worker calls it on a timer, so retries need nobody watching. */
 export async function dispatchDue(): Promise<number> {
   const waiting = await EventDelivery.find(due()).sort({ dueAt: 1 }).limit(200).lean();
   const ids = trusted({ $in: waiting.map((delivery) => delivery.workspaceId) });
@@ -93,9 +93,4 @@ export async function dispatchDue(): Promise<number> {
     }
   }
   return waiting.length;
-}
-
-/** Runs in the API process until Phase 6 brings a worker. Stops with the process. */
-export function startDispatcher(onError: (error: unknown) => void): void {
-  setInterval(() => void dispatchDue().catch(onError), 5000).unref();
 }

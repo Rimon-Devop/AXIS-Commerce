@@ -14,6 +14,8 @@ const schema = z
     DEMO_SESSION_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
     /** Private demo copies at one time. Visitors beyond that share a read-only workspace. */
     DEMO_MAX_COPIES: z.coerce.number().int().min(0).max(500).default(40),
+    /** Background jobs one worker process runs at the same time. */
+    WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(4),
     INTEGRATION_MODE: z.literal('simulated').default('simulated'),
     // No live provider exists yet, so the only accepted value is false.
     ALLOW_LIVE_PROVIDER_ACTIONS: z.literal('false').default('false'),

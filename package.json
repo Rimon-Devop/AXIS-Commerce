@@ -8,7 +8,8 @@
     "node": ">=22.22.0"
   },
   "scripts": {
-    "dev": "concurrently -k -n api,web -c cyan,green \"pnpm --filter @axis/api dev\" \"pnpm --filter @axis/web dev\"",
+    "dev": "concurrently -k -n api,worker,web -c cyan,yellow,green \"pnpm --filter @axis/api dev\" \"pnpm dev:worker\" \"pnpm --filter @axis/web dev\"",
+    "dev:worker": "pnpm --filter @axis/api dev:worker",
     "db:up": "docker compose -f infrastructure/compose.yaml up -d --wait",
     "db:down": "docker compose -f infrastructure/compose.yaml down",
     "db:local": "tsx scripts/dev-mongo.ts",
@@ -22,7 +23,8 @@
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
     "build": "pnpm --filter @axis/web build && pnpm --filter @axis/api build",
-    "start": "node --env-file-if-exists=.env apps/api/dist/server.js"
+    "start": "node --env-file-if-exists=.env apps/api/dist/server.js",
+    "start:worker": "node --env-file-if-exists=.env apps/api/dist/worker.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
