@@ -19,7 +19,12 @@ test('sales leads from gross to net and to the orders behind it', async ({ page 
   await signIn(page, 'owner@example.test');
   await open(page, `sales?${NOVEMBER}`);
   const statement = page.locator('dl').first();
-  for (const amount of [home.sales.grossMinor, home.sales.discountMinor, home.sales.netMinor]) {
+  for (const amount of [
+    home.sales.grossMinor,
+    home.sales.discountMinor,
+    home.sales.returnedMinor,
+    home.sales.netMinor,
+  ]) {
     await expect(statement).toContainText(usd(amount));
   }
   await expect(region(page, 'What customers pay')).toContainText(usd(home.sales.totalMinor));
@@ -103,7 +108,7 @@ test('exports exactly the report on screen', async ({ page }) => {
   expect(lines).toHaveLength(Object.keys(home.sales.products).length + 1);
   // Names with a comma stay in one cell.
   expect(lines.some((line) => line.startsWith('"Linen throw, Moss",THR-MOSS,'))).toBe(true);
-  const net = lines.slice(1).map((line) => line.replace(/^"[^"]*"/, 'name').split(',')[7]);
+  const net = lines.slice(1).map((line) => line.replace(/^"[^"]*"/, 'name').split(',')[8]);
   expect(net.reduce((sum, value) => sum + Math.round(Number(value) * 100), 0)).toBe(
     home.sales.netMinor,
   );

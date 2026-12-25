@@ -140,6 +140,7 @@ function TeamList() {
 const AREAS: [string, Permission | null, ...Permission[]][] = [
   ['Overview', 'overview:read'],
   ['Orders', 'orders:read', 'orders:write'],
+  ['Returns', 'returns:read', 'returns:request', 'returns:decide', 'returns:receive'],
   ['Products', 'products:read', 'products:write'],
   ['Inventory', 'inventory:read', 'inventory:write'],
   ['Customers', 'customers:read', 'customers:write'],

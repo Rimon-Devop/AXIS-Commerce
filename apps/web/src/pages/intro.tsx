@@ -47,7 +47,7 @@ const HONEST: [string, string][] = [
     'Real',
     'Database, sign-in, roles, stock rules, reports, background worker, every figure on screen',
   ],
-  ['Simulated', 'Payments, the second shop, parcel numbers, deliveries to Meta'],
+  ['Simulated', 'Payments and refunds, the second shop, parcel numbers, deliveries to Meta'],
   ['Invented', 'Tarnwood, its products, customers and orders'],
   ['Not connected', 'WooCommerce, Shopify, ad accounts, email'],
 ];

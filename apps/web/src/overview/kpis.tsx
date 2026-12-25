@@ -71,7 +71,7 @@ export function Kpis({ summary, timezone, orders }: Props) {
       <Figure
         lead
         label="Net merchandise sales"
-        definition="Merchandise after discounts, without shipping or tax. Drafts and cancelled orders are left out. Unpaid orders are included."
+        definition="Merchandise after discounts and returns, without shipping or tax. Drafts and cancelled orders are left out. Unpaid orders are included."
         value={money(current.netSalesMinor, currency)}
         note={<Delta ratio={delta.netSales} against={against} comparison={comparison} />}
       />

@@ -271,8 +271,9 @@ export default function ReportsPage() {
         </Load>
       </Panel>
       <p className="max-w-[75ch] text-[13px] text-muted">
-        Net sales are gross sales minus discounts, without shipping or tax. Confirmed and completed
-        orders count on the day they were placed, paid or not. Drafts and cancelled orders do not.
+        Net sales are gross sales minus discounts and returns, without shipping or tax. Confirmed
+        and completed orders count on the day they were placed, paid or not. Drafts and cancelled
+        orders do not.
       </p>
 
       {canExport ? (

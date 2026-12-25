@@ -12,6 +12,7 @@ export const MOVEMENTS: Record<MovementRow['type'], string> = {
   reserved: 'Reserved',
   released: 'Released',
   fulfilled: 'Sent',
+  returned: 'Returned',
 };
 
 const change = (row: MovementRow) =>

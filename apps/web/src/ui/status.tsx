@@ -6,10 +6,11 @@ import {
   PackageOpen,
   PencilLine,
   TriangleAlert,
+  Undo2,
   X,
   type LucideIcon,
 } from 'lucide-react';
-import type { InventoryRow, OrderRow } from '@axis/contracts';
+import type { InventoryRow, OrderRow, ReturnRow } from '@axis/contracts';
 
 const TONES = {
   positive: 'bg-positive-tint text-positive',
@@ -40,6 +41,8 @@ const PAYMENT: Record<OrderRow['payment'], TagProps> = {
   unpaid: { tone: 'caution', icon: Clock, children: 'Unpaid' },
   simulatedFailed: { tone: 'negative', icon: X, children: 'Failed' },
   voided: { tone: 'neutral', icon: Ban, children: 'Voided' },
+  simulatedPartRefund: { tone: 'info', icon: Undo2, children: 'Part refunded' },
+  simulatedRefunded: { tone: 'neutral', icon: Undo2, children: 'Refunded' },
 };
 export const PaymentTag = ({ value }: { value: OrderRow['payment'] }) => (
   <Tag {...PAYMENT[value]} />
@@ -70,6 +73,15 @@ const ORDER: Record<OrderRow['status'], TagProps> = {
   cancelled: { tone: 'neutral', icon: Ban, children: 'Cancelled' },
 };
 export const OrderTag = ({ value }: { value: OrderRow['status'] }) => <Tag {...ORDER[value]} />;
+
+const RETURN: Record<ReturnRow['status'], TagProps> = {
+  requested: { tone: 'caution', icon: Clock, children: 'Requested' },
+  approved: { tone: 'info', icon: Check, children: 'Approved' },
+  received: { tone: 'info', icon: PackageOpen, children: 'Received' },
+  completed: { tone: 'positive', icon: Check, children: 'Completed' },
+  rejected: { tone: 'neutral', icon: Ban, children: 'Rejected' },
+};
+export const ReturnTag = ({ value }: { value: ReturnRow['status'] }) => <Tag {...RETURN[value]} />;
 
 const STOCK: Record<InventoryRow['state'], TagProps> = {
   ok: { tone: 'positive', icon: Check, children: 'In stock' },

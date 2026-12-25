@@ -72,6 +72,7 @@ const SCREENS = [
   ['inventory/movements', 'Movements'],
   ['inventory/locations', 'Location list'],
   ['fulfillment', 'Orders to pack'],
+  ['returns', 'Return list'],
   ['customers', 'Customer list'],
   ['sales', 'Channels'],
   ['sales?from=2026-11-01&to=2026-11-30&store=tarnwood-dhaka&measure=average&group=week', 'Trend'],
@@ -104,6 +105,9 @@ async function eachScreen(page: Page, visit: () => Promise<void>) {
   }
   for (const [path, link, name] of [
     ['orders?q=AX-1248', 'AX-1248', 'Shipments'],
+    ['orders?q=AX-1201', 'AX-1201', 'Returns'],
+    ['returns?status=completed', 'AX-1201-R1', 'Refund (simulated)'],
+    ['returns?status=requested', 'AX-1236-R1', 'Expected refund'],
     ['customers?q=Customer%20039', 'Customer 039', 'History'],
     ['products?q=apron', 'Canvas apron', 'Stock movements'],
     ['integrations', 'Tarnwood Dhaka shop', 'Syncs'],

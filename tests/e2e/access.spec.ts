@@ -75,6 +75,7 @@ test('planned modules are not links and unknown pages say so', async ({ page }) 
     /^Sales/,
     /^Orders/,
     /^Fulfillment/,
+    /^Returns/,
     /^Products/,
     /^Inventory/,
     /^Customers/,
@@ -91,6 +92,7 @@ test('planned modules are not links and unknown pages say so', async ({ page }) 
   for (const path of [
     'orders/000000000000000000000000',
     'products/not-an-id',
+    'returns/000000000000000000000000',
     'activity/x',
     'integrations/x',
     'integrations/imports/x',

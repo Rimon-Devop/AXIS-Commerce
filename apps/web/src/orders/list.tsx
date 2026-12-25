@@ -41,6 +41,8 @@ const PAYMENTS = [
   { value: '', label: 'Any payment' },
   { value: 'unpaid', label: 'Unpaid' },
   { value: 'simulatedPaid', label: 'Paid' },
+  { value: 'simulatedPartRefund', label: 'Part refunded' },
+  { value: 'simulatedRefunded', label: 'Refunded' },
   { value: 'voided', label: 'Voided' },
 ] as const;
 const FULFILLMENTS = [

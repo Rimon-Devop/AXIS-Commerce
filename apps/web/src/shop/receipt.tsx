@@ -118,7 +118,9 @@ function Paid({ receipt }: { receipt: Receipt }) {
           <p className="mt-4 text-muted">
             {receipt.payment === 'voided'
               ? 'The simulated payment was voided.'
-              : 'Paid with a simulated payment. No money moved.'}
+              : receipt.refundedMinor > 0
+                ? `${money(receipt.refundedMinor, store.currency)} was refunded for returned products. Payment and refund are simulated.`
+                : 'Paid with a simulated payment. No money moved.'}
           </p>
           <Link to={`/shop/${slug}`} className="link mt-3 inline-flex min-h-11 items-center">
             Keep shopping

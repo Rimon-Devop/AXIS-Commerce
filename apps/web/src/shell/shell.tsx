@@ -11,7 +11,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router';
-import type { Jobs, LowStock, OrderQueues, Session, Workspace } from '@axis/contracts';
+import type { Jobs, LowStock, OrderQueues, Returns, Session, Workspace } from '@axis/contracts';
 import { ROLE_LABELS } from '@axis/contracts/permissions';
 import { get, loadSession, post, queryClient, SESSION_KEY } from '../api';
 import { pickStore } from '../ui/filters';
@@ -78,7 +78,7 @@ function WorkspaceSwitcher({ session, current }: { session: Session; current: Wo
   );
 }
 
-/** Open orders, stock problems and stopped jobs, from the same endpoints as the screens. */
+/** Open orders and returns, stock problems and stopped jobs, from the same endpoints as the screens. */
 function useBadges(workspace: Workspace, store: string | undefined) {
   const { slug, permissions } = workspace;
   const api = `/workspaces/${slug}`;
@@ -87,6 +87,12 @@ function useBadges(workspace: Workspace, store: string | undefined) {
     queryFn: () => get<OrderQueues>(`${api}/orders/queues`, { store }),
     enabled: !!store && permissions.includes('orders:read'),
   });
+  const returns = useQuery({
+    queryKey: ['returns', slug, 'badge', store],
+    queryFn: () => get<Returns>(`${api}/returns`, { store, limit: '1' }),
+    enabled: !!store && permissions.includes('returns:read'),
+  });
+  const back = returns.data?.counts;
   const stock = useQuery({
     queryKey: ['stock-problems', slug, store],
     queryFn: () => get<LowStock>(`${api}/dashboard/low-stock`, { store, limit: '1' }),
@@ -101,6 +107,7 @@ function useBadges(workspace: Workspace, store: string | undefined) {
   return {
     activity: [jobs.data?.counts.attention, 'need attention'],
     orders: [queues.data?.open, 'waiting to be sent'],
+    returns: [back && back.requested + back.approved + back.received, 'not finished'],
     inventory: [stock.data?.total, 'low or out of stock'],
   } as Record<string, [number | undefined, string] | undefined>;
 }

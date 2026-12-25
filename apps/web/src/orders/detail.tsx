@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Ban, CreditCard, PackageCheck, PencilLine, Truck } from 'lucide-react';
+import { Ban, CreditCard, PackageCheck, PencilLine, Truck, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { OrderDetail } from '@axis/contracts';
@@ -11,9 +11,10 @@ import { Notes } from '../ui/notes';
 import { NoAccess, PageHeader, useWorkspace } from '../ui/page';
 import { Panel } from '../ui/panel';
 import { Failed, Loading, Skeleton } from '../ui/states';
-import { FulfillmentTag, OrderTag, PaymentTag } from '../ui/status';
+import { FulfillmentTag, OrderTag, PaymentTag, ReturnTag } from '../ui/status';
 import { Timeline } from '../ui/timeline';
 import { CancelDialog, ConfirmDialog, FulfillDialog, PaymentDialog } from './dialogs';
+import { StartReturnDialog } from '../returns/dialogs';
 import { MoneyLines } from './money-lines';
 
 export default function OrderPage() {
@@ -43,7 +44,7 @@ export default function OrderPage() {
   return <Order key={id} order={order.data} />;
 }
 
-type Open = 'confirm' | 'pay' | 'fulfill' | 'cancel' | null;
+type Open = 'confirm' | 'pay' | 'fulfill' | 'cancel' | 'return' | null;
 
 function Order({ order }: { order: OrderDetail }) {
   const { workspace, api, app, can } = useWorkspace();
@@ -52,7 +53,7 @@ function Order({ order }: { order: OrderDetail }) {
   const may = (action: OrderDetail['actions'][number]) => order.actions.includes(action);
   const timezone = workspace.stores.find((s) => s.slug === order.store.slug)?.timezone ?? 'UTC';
   const partly = order.fulfillment === 'partiallyFulfilled';
-  const refundable = order.paidMinor - order.totalMinor;
+  const overpaid = order.paidMinor - order.totalMinor;
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -65,6 +66,12 @@ function Order({ order }: { order: OrderDetail }) {
           <button type="button" className="control max-sm:flex-1" onClick={() => setOpen('cancel')}>
             <Ban size={15} aria-hidden />
             {partly ? 'Cancel remaining' : 'Cancel order'}
+          </button>
+        )}
+        {order.canReturn && (
+          <button type="button" className="control max-sm:flex-1" onClick={() => setOpen('return')}>
+            <Undo2 size={15} aria-hidden />
+            Start a return
           </button>
         )}
         {may('edit') && (
@@ -160,6 +167,28 @@ function Order({ order }: { order: OrderDetail }) {
               </p>
             </Panel>
           )}
+          {order.returns.length > 0 && (
+            <Panel title="Returns">
+              <ul>
+                {order.returns.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-3 sm:px-5"
+                  >
+                    <Link to={`${app}/returns/${entry.id}`} className="link font-semibold">
+                      {entry.returnNo}
+                    </Link>
+                    <ReturnTag value={entry.status} />
+                    <span className="ml-auto tabular-nums">
+                      {plural(entry.units, 'unit')}
+                      {entry.status !== 'rejected' &&
+                        `, ${money(entry.refundMinor, entry.currency)}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
           <Panel title="History">
             {order.timeline.length ? (
               <Timeline entries={order.timeline} timezone={timezone} />
@@ -178,10 +207,16 @@ function Order({ order }: { order: OrderDetail }) {
                   <span>{money(order.paidMinor, order.currency)}</span>
                 </p>
               )}
-              {order.paidMinor > 0 && refundable > 0 && (
+              {order.refundedMinor > 0 && (
+                <p className="mt-2 flex justify-between tabular-nums">
+                  <span className="text-muted">Refunded (simulated)</span>
+                  <span>{money(-order.refundedMinor, order.currency)}</span>
+                </p>
+              )}
+              {order.paidMinor > 0 && overpaid > 0 && (
                 <p className="mt-2 text-[13px] text-caution">
-                  {money(refundable, order.currency)} more than the total was paid. Refunds are not
-                  part of this version.
+                  {money(overpaid, order.currency)} more than the total was paid, because units were
+                  cancelled. AXIS refunds returned goods only.
                 </p>
               )}
             </div>
@@ -209,6 +244,7 @@ function Order({ order }: { order: OrderDetail }) {
       {open === 'confirm' && <ConfirmDialog order={order} onClose={close} />}
       {open === 'pay' && <PaymentDialog order={order} onClose={close} />}
       {open === 'fulfill' && <FulfillDialog order={order} onClose={close} />}
+      {open === 'return' && <StartReturnDialog order={order} onClose={close} />}
       {open === 'cancel' && <CancelDialog order={order} onClose={close} />}
     </div>
   );
@@ -222,6 +258,7 @@ function Items({ order }: { order: OrderDetail }) {
       item.fulfilled && `${item.fulfilled} sent`,
       item.remaining && `${item.remaining} to send`,
       item.cancelled && `${item.cancelled} cancelled`,
+      item.returned && `${item.returned} returned`,
     ]
       .filter(Boolean)
       .join(', ');

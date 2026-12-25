@@ -10,6 +10,7 @@ import {
   Settings,
   Tag,
   Truck,
+  Undo2,
   UsersRound,
   Warehouse,
   Workflow,
@@ -29,6 +30,7 @@ export const NAVIGATION: NavItem[] = [
   { label: 'Sales', path: 'sales', icon: ChartLine, permission: 'reports:read' },
   { label: 'Orders', path: 'orders', icon: ReceiptText, permission: 'orders:read' },
   { label: 'Fulfillment', path: 'fulfillment', icon: Truck, permission: 'orders:read' },
+  { label: 'Returns', path: 'returns', icon: Undo2, permission: 'returns:read' },
   { label: 'Products', path: 'products', icon: Tag, permission: 'products:read' },
   { label: 'Inventory', path: 'inventory', icon: Warehouse, permission: 'inventory:read' },
   { label: 'Customers', path: 'customers', icon: UsersRound, permission: 'customers:read' },
@@ -41,4 +43,4 @@ export const NAVIGATION: NavItem[] = [
 ];
 
 /** Shown as plain text, never as links. */
-export const PLANNED = ['Returns and refunds', 'Suppliers and purchasing'];
+export const PLANNED = ['Suppliers and purchasing'];
