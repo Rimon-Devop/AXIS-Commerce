@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Store } from '@axis/contracts';
 import { change, dayRange, money, moneyAxis } from '../src/format';
 import { readFilters } from '../src/overview/filters';
-import { axisTicks, dateTicks } from '../src/overview/scale';
+import { axisTicks, dateTicks } from '../src/ui/scale';
 
 describe('format', () => {
   it('writes money and change', () => {
@@ -28,6 +28,16 @@ describe('chart scale', () => {
     expect(axisTicks(76_300)).toEqual([0, 20_000, 40_000, 60_000, 80_000]);
     for (const max of [1, 99, 12_345, 999_999])
       expect(axisTicks(max).at(-1)).toBeGreaterThanOrEqual(max);
+  });
+
+  it('never splits an order', () => {
+    for (const max of [1, 2, 3, 5, 6, 9, 10, 37]) {
+      const ticks = axisTicks(max);
+      const steps = ticks.slice(1).map((tick, i) => tick - (ticks[i] as number));
+      expect(new Set(steps).size, `${max}: ${ticks.join()}`).toBe(1);
+      expect(steps[0]).toBeGreaterThanOrEqual(1);
+      expect(ticks.at(-1)).toBeGreaterThanOrEqual(max);
+    }
   });
 
   it('labels both ends without repeats', () => {

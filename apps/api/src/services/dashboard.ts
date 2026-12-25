@@ -73,14 +73,15 @@ export async function getSummary(scope: WorkspaceScope, query: PeriodQuery): Pro
 }
 
 export async function getSeries(scope: WorkspaceScope, query: PeriodQuery): Promise<Series> {
-  const { currency, current, previous } = await getSalesTrend(scope, { ...query, group: 'day' });
+  const trend = await getSalesTrend(scope, { ...query, group: 'day' });
+  const { currency, comparison, current, previous } = trend;
   const points = (rows: SalesPoint[]) =>
     rows.map((row) => ({
       day: row.from,
       netSalesMinor: row.netMinor,
       orderCount: row.orderCount,
     }));
-  return { currency, current: points(current), previous: points(previous) };
+  return { currency, comparison, current: points(current), previous: points(previous) };
 }
 
 export async function getChannels(scope: WorkspaceScope, query: PeriodQuery): Promise<Channels> {

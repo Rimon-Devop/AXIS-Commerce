@@ -105,6 +105,7 @@ export type Summary = z.infer<typeof summarySchema>;
 const point = z.object({ day, netSalesMinor: minor, orderCount: count });
 export const seriesSchema = z.object({
   currency,
+  comparison,
   current: z.array(point),
   previous: z.array(point),
 });

@@ -1164,6 +1164,30 @@
                         "BDT"
                       ]
                     },
+                    "comparison": {
+                      "type": "object",
+                      "properties": {
+                        "coverage": {
+                          "type": "string",
+                          "enum": [
+                            "complete",
+                            "incomplete",
+                            "none"
+                          ]
+                        },
+                        "recordsFrom": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "coverage",
+                        "recordsFrom"
+                      ],
+                      "additionalProperties": false
+                    },
                     "current": {
                       "type": "array",
                       "items": {
@@ -1221,6 +1245,7 @@
                   },
                   "required": [
                     "currency",
+                    "comparison",
                     "current",
                     "previous"
                   ],

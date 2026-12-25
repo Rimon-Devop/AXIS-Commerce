@@ -17,6 +17,7 @@ import { Panel } from '../ui/panel';
 import { Load } from '../ui/load';
 import { StorePicker } from '../ui/filters';
 import { Empty, Loading, Skeleton, SkeletonRows } from '../ui/states';
+import { TrendLegend } from '../ui/trend-chart';
 import { useFilters } from './filters';
 import { Kpis, KpisSkeleton } from './kpis';
 import { PeriodPicker } from '../ui/period-picker';
@@ -211,24 +212,24 @@ function Dashboard({
           aside={
             <>
               {series.data && (
-                <p className="flex gap-4 text-[13px] text-muted max-sm:order-last max-sm:w-full">
-                  <span>
-                    <i className="mr-1.5 inline-block h-0.5 w-4 bg-series align-middle" />
-                    {dayRange(
+                <div className="max-sm:order-last max-sm:w-full">
+                  <TrendLegend
+                    now={dayRange(
                       series.data.current[0]?.day ?? from,
                       series.data.current.at(-1)?.day ?? to,
                       false,
                     )}
-                  </span>
-                  <span>
-                    <i className="mr-1.5 inline-block h-0.5 w-4 bg-series-prior align-middle" />
-                    {dayRange(
-                      series.data.previous[0]?.day ?? from,
-                      series.data.previous.at(-1)?.day ?? to,
-                      false,
-                    )}
-                  </span>
-                </p>
+                    before={
+                      series.data.comparison.coverage === 'complete'
+                        ? dayRange(
+                            series.data.previous[0]?.day ?? from,
+                            series.data.previous.at(-1)?.day ?? to,
+                            false,
+                          )
+                        : null
+                    }
+                  />
+                </div>
               )}
               <button
                 type="button"
