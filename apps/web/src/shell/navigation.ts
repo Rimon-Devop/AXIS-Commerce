@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   ReceiptText,
   Tag,
+  Truck,
   UsersRound,
   Warehouse,
   type LucideIcon,
@@ -19,15 +20,11 @@ interface NavItem {
 export const NAVIGATION: NavItem[] = [
   { label: 'Overview', path: 'overview', icon: LayoutDashboard, permission: 'overview:read' },
   { label: 'Orders', path: 'orders', icon: ReceiptText, permission: 'orders:read' },
+  { label: 'Fulfillment', path: 'fulfillment', icon: Truck, permission: 'orders:read' },
   { label: 'Products', path: 'products', icon: Tag, permission: 'products:read' },
   { label: 'Inventory', path: 'inventory', icon: Warehouse, permission: 'inventory:read' },
   { label: 'Customers', path: 'customers', icon: UsersRound, permission: 'customers:read' },
 ];
 
 /** Shown as plain text, never as links. */
-export const PLANNED = [
-  'Fulfillment queue',
-  'Sales and reports',
-  'Pixels and events',
-  'Integrations and activity',
-];
+export const PLANNED = ['Sales and reports', 'Pixels and events', 'Integrations and activity'];

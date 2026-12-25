@@ -19,6 +19,7 @@ const NewOrderPage = lazy(async () => ({ default: (await import('./orders/form')
 const EditOrderPage = lazy(async () => ({
   default: (await import('./orders/form')).EditOrderPage,
 }));
+const FulfillmentPage = lazy(() => import('./orders/fulfillment'));
 const CustomersPage = lazy(() => import('./customers/list'));
 const CustomerPage = lazy(() => import('./customers/detail'));
 const ProductsPage = lazy(() => import('./products/list'));
@@ -70,6 +71,7 @@ const router = createBrowserRouter([
       { path: 'orders/new', element: page('the form', <NewOrderPage />) },
       { path: 'orders/:id', element: page('order', <OrderPage />) },
       { path: 'orders/:id/edit', element: page('the form', <EditOrderPage />) },
+      { path: 'fulfillment', element: page('the queue', <FulfillmentPage />) },
       { path: 'customers', element: page('customers', <CustomersPage />) },
       { path: 'customers/:id', element: page('customer', <CustomerPage />) },
       { path: 'products', element: page('products', <ProductsPage />) },

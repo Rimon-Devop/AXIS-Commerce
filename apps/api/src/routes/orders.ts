@@ -4,6 +4,8 @@ import {
   customerOptionsQuery,
   customerOptionsSchema,
   editOrderInput,
+  fulfillmentQuery,
+  fulfillmentSchema,
   fulfillOrderInput,
   noteInput,
   orderDetailSchema,
@@ -16,6 +18,7 @@ import {
   versionInput,
 } from '@axis/contracts';
 import type { Api } from '../http/router';
+import { getFulfillmentQueue } from '../services/fulfillment';
 import {
   addNote,
   cancelOrder,
@@ -44,6 +47,17 @@ export function registerOrderRoutes(api: Api): void {
     '/orders/queues',
     { summary: 'Number of orders in each queue', query: storeQuery, response: orderQueuesSchema },
     ({ scope, query }) => getOrderQueues(scope, query),
+  );
+  api.workspace(
+    'orders:read',
+    'get',
+    '/fulfillment',
+    {
+      summary: 'Paid orders to pack, oldest first',
+      query: fulfillmentQuery,
+      response: fulfillmentSchema,
+    },
+    ({ scope, query }) => getFulfillmentQueue(scope, query),
   );
   api.workspace(
     'orders:read',

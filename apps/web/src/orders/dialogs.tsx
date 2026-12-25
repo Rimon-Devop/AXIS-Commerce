@@ -10,7 +10,17 @@ interface Props {
   onClose: () => void;
 }
 
-function useOrderCommand({ order, onClose }: Props, action: string, done: string) {
+interface Sendable {
+  id: string;
+  version: number;
+  items: { variantId: string; title: string; remaining: number; location: string | null }[];
+}
+
+function useOrderCommand(
+  { order, onClose }: { order: { id: string }; onClose: () => void },
+  action: string,
+  done: string,
+) {
   const { api } = useWorkspace();
   return useCommand<OrderDetail>({
     path: `${api}/orders/${order.id}/${action}`,
@@ -71,7 +81,8 @@ export function PaymentDialog(props: Props) {
   );
 }
 
-export function FulfillDialog(props: Props) {
+/** Works from an order page and from the queue. */
+export function FulfillDialog(props: { order: Sendable; onClose: () => void }) {
   const { order, onClose } = props;
   const send = useOrderCommand(props, 'fulfill', 'Items sent');
   const open = order.items

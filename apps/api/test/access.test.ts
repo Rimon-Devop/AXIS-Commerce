@@ -30,6 +30,7 @@ const ROUTES: Record<string, { store?: string; id?: Resource }> = {
   'get /dashboard/low-stock': { store: '' },
   'get /orders': { store: '' },
   'get /orders/queues': { store: '' },
+  'get /fulfillment': { store: '' },
   'get /orders/:id': { id: 'order' },
   'get /customer-options': { store: '' },
   'post /orders/quote': {},
