@@ -26,6 +26,7 @@ import {
 import { describeWorkspace } from '../services/workspaces';
 import { registerCatalogRoutes } from './catalog';
 import { registerInventoryRoutes } from './inventory';
+import { registerOrderRoutes } from './orders';
 
 export function registerRoutes(api: Api, auth: AuthService, config: Config): void {
   /** A new sign-in always gets a new token, and the old one stops working. */
@@ -109,6 +110,7 @@ export function registerRoutes(api: Api, auth: AuthService, config: Config): voi
     },
     ({ scope, query }) => getLowStock(scope, query),
   );
+  registerOrderRoutes(api);
   registerCatalogRoutes(api);
   registerInventoryRoutes(api);
 }

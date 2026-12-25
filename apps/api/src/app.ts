@@ -17,6 +17,7 @@ export interface AppOptions {
   webRoot?: string;
   /** Sign-in attempts per address in 15 minutes. */
   signInLimit?: number;
+  requestLimit?: number;
 }
 
 export function createApp(
@@ -69,7 +70,7 @@ export function createApp(
       },
     });
   v1.use(['/auth/login', '/demo/sessions'], limit(options.signInLimit ?? 20, 15));
-  v1.use(limit(600, 1));
+  v1.use(limit(options.requestLimit ?? 600, 1));
   v1.use(express.json({ limit: '32kb' }));
   v1.use(loadSession(auth, config));
   v1.use(protectWrites(auth, config));
