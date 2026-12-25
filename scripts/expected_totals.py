@@ -7,6 +7,7 @@ date library, and line items instead of stored order totals.
 import json
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
+from hashlib import sha256
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -41,6 +42,41 @@ def period(orders, zone, first, last):
         "averageOrderMinor": (2 * net + count) // (2 * count) if count else None,
         "days": {k: v for k, v in sorted(days.items())},
         "channels": {k: v for k, v in sorted(channels.items())},
+    }
+
+
+def sales(orders, zone, first, last):
+    """Gross to net, products and single orders, all from the lines of each order."""
+    placed = [o for o in orders if first <= instant(o["orderedAt"]).astimezone(zone).date() <= last]
+    counted = [o for o in placed if o["status"] in ("confirmed", "completed")]
+    lines = [i for o in counted for i in o["items"]]
+    gross = sum(i["unitPriceMinor"] * i["quantity"] for i in lines)
+    discount = sum(i["discountMinor"] for i in lines)
+    products = defaultdict(lambda: [0, 0, 0, 0])
+    for item in lines:
+        amount = item["unitPriceMinor"] * item["quantity"]
+        for index, value in enumerate((1, item["quantity"], amount, item["discountMinor"])):
+            products[item["sku"]][index] += value
+    rows = []
+    for order in sorted(counted, key=lambda o: instant(o["orderedAt"]), reverse=True):
+        net = sum(i["unitPriceMinor"] * i["quantity"] - i["discountMinor"] for i in order["items"])
+        due = net + (net * 800 + 5000) // 10000 + order["shippingMinor"]
+        local = instant(order["orderedAt"]).astimezone(zone).strftime("%Y-%m-%d %H:%M")
+        rows.append((order["orderNo"], local, net, due, order["paymentStatus"]))
+    written = "\n".join(f"{number},{at},{net / 100:.2f},{due / 100:.2f}" for number, at, net, due, _ in rows)
+    return {
+        "from": first.isoformat(),
+        "to": last.isoformat(),
+        "units": sum(i["quantity"] for i in lines),
+        "grossMinor": gross,
+        "discountMinor": discount,
+        "netMinor": gross - discount,
+        "totalMinor": sum(r[3] for r in rows),
+        "unpaidMinor": sum(r[3] for r in rows if r[4] == "unpaid"),
+        "cancelled": sum(1 for o in placed if o["status"] == "cancelled"),
+        "drafts": sum(1 for o in placed if o["status"] == "draft"),
+        "products": {k: v for k, v in sorted(products.items())},
+        "ordersSha256": sha256(written.encode()).hexdigest(),
     }
 
 
@@ -117,6 +153,8 @@ for store in raw["stores"]:
         "orders": len(orders),
         "current": period(orders, zone, date(2026, 11, 1), date(2026, 11, 30)),
         "previous": period(orders, zone, date(2026, 10, 2), date(2026, 10, 31)),
+        "sales": sales(orders, zone, date(2026, 11, 1), date(2026, 11, 30)),
+        "salesBefore": sales(orders, zone, date(2026, 10, 2), date(2026, 10, 31)),
         "openFulfillment": len(waiting),
         "lateFulfillment": sum(
             1 for o in waiting if now - instant(o["orderedAt"]) >= timedelta(hours=48)

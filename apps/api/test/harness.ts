@@ -26,6 +26,7 @@ export const makeApp = (env: NodeJS.ProcessEnv = {}, options: AppOptions = {}) =
       signInLimit: 10_000,
       demoLimit: 10_000,
       checkoutLimit: 10_000,
+      exportLimit: 10_000,
       requestLimit: 100_000,
       ...options,
     },

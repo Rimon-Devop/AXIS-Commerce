@@ -1,5 +1,5 @@
 import express, { type Request, type Response, type Router } from 'express';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { workspaceParams, type Permission } from '@axis/contracts';
 import type { WorkspaceScope } from '../db/scope';
 import type { ActiveSession, AuthService } from '../services/auth';
@@ -14,7 +14,11 @@ interface Spec<Q extends z.ZodType, B extends z.ZodType, R extends z.ZodType> {
   body?: B;
   /** Applied on the way out, so fields outside the contract never leave the server. */
   response?: R;
+  /** Sends the result as a file to download. */
+  file?: true;
 }
+export const csvFileSchema = z.object({ name: z.string(), body: z.string() });
+
 /** What a workspace route receives. */
 interface WorkspaceContext {
   scope: WorkspaceScope;
@@ -134,7 +138,10 @@ export class Api {
         req,
         res,
       });
-      if (spec.response) res.json(spec.response.parse(result));
+      if (spec.file) {
+        const { name, body } = csvFileSchema.parse(result);
+        res.attachment(name).type('text/csv').send(body);
+      } else if (spec.response) res.json(spec.response.parse(result));
       else res.status(204).end();
     });
   }

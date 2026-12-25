@@ -55,9 +55,16 @@ for (const route of routes) {
       ? { requestBody: { required: true, content: content(route.body, 'input') } }
       : {}),
     responses: {
-      ...(route.response
-        ? { 200: { description: 'OK', content: content(route.response, 'output') } }
-        : { 204: { description: 'Done' } }),
+      ...(route.file
+        ? {
+            200: {
+              description: 'A CSV file',
+              content: { 'text/csv': { schema: { type: 'string' } } },
+            },
+          }
+        : route.response
+          ? { 200: { description: 'OK', content: content(route.response, 'output') } }
+          : { 204: { description: 'Done' } }),
       default: { description: 'Error', content: content(errorSchema, 'output') },
     },
   };

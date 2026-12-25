@@ -28,6 +28,7 @@ import { registerCatalogRoutes } from './catalog';
 import { registerCustomerRoutes } from './customers';
 import { registerInventoryRoutes } from './inventory';
 import { registerOrderRoutes } from './orders';
+import { registerReportRoutes } from './reports';
 import { registerShopRoutes } from './shop';
 
 export function registerRoutes(api: Api, auth: AuthService, config: Config): void {
@@ -123,5 +124,6 @@ export function registerRoutes(api: Api, auth: AuthService, config: Config): voi
   registerCatalogRoutes(api);
   registerInventoryRoutes(api);
   registerCustomerRoutes(api);
+  registerReportRoutes(api);
   registerShopRoutes(api, config);
 }

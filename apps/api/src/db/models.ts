@@ -364,7 +364,7 @@ const auditSchema = new Schema(
     action: text,
     resourceType: {
       type: String,
-      enum: ['order', 'product', 'inventory', 'location', 'customer'],
+      enum: ['order', 'product', 'inventory', 'location', 'customer', 'report'],
       required: true,
     },
     resourceId: { type: Schema.Types.ObjectId, required: true },

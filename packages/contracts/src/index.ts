@@ -18,6 +18,7 @@ export * from './customers';
 export * from './fulfillment';
 export * from './inventory';
 export * from './orders';
+export * from './sales';
 export * from './shop';
 export { MAX_RANGE_DAYS, type Comparison } from './common';
 
@@ -133,7 +134,9 @@ export type AttentionItem = Attention['items'][number];
 
 export const channelsSchema = z.object({
   currency,
-  channels: z.array(z.object({ name: z.string(), netSalesMinor: minor, orderCount: count })),
+  channels: z.array(
+    z.object({ id: z.string(), name: z.string(), netSalesMinor: minor, orderCount: count }),
+  ),
 });
 export type Channels = z.infer<typeof channelsSchema>;
 

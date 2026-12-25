@@ -1,18 +1,10 @@
 import type { PipelineStage } from 'mongoose';
 import {
-  averageOrderValue,
-  coverage,
   dayInZone,
-  ELIGIBLE_ORDER_STATUSES,
   LATE_FULFILLMENT_HOURS,
-  listDays,
   OPEN_FULFILLMENT_STATUSES,
-  previousPeriod,
-  relativeChange,
   STALE_SYNC_HOURS,
   stockState,
-  utcRange,
-  type Currency,
 } from '@axis/commerce-domain';
 import type {
   Attention,
@@ -20,36 +12,16 @@ import type {
   Channels,
   LowStock,
   PeriodQuery,
+  SalesPoint,
   Series,
   Summary,
 } from '@axis/contracts';
 import type { StoreDoc } from '../db/models';
 import type { WorkspaceScope } from '../db/scope';
+import { getSalesChannels, getSalesSummary, getSalesTrend, select, type Figures } from './sales';
 import { requireStore } from './shared';
 
-/** The day of the first order, which is where this store's records begin. */
-export async function recordsFrom(scope: WorkspaceScope, store: StoreDoc): Promise<string | null> {
-  const [first] = await scope.aggregate<{ orderedAt: Date }>('Order', { storeId: store._id }, [
-    { $sort: { orderedAt: 1 } },
-    { $limit: 1 },
-    { $project: { orderedAt: 1 } },
-  ]);
-  return first ? dayInZone(first.orderedAt, store.timezone) : null;
-}
-
 const HOUR = 3_600_000;
-const netSales = { $sum: { $subtract: ['$merchandiseMinor', '$discountMinor'] } };
-
-/** Orders that count as sales, placed on the given days in the store's time zone. */
-function salesFilter(store: StoreDoc, period: { from: string; to: string }) {
-  const { start, end } = utcRange(period.from, period.to, store.timezone);
-  return {
-    storeId: store._id,
-    status: { $in: [...ELIGIBLE_ORDER_STATUSES] },
-    orderedAt: { $gte: start, $lt: end },
-  };
-}
-
 export function openOrdersFilter(store: StoreDoc) {
   return {
     storeId: store._id,
@@ -61,31 +33,17 @@ export function openOrdersFilter(store: StoreDoc) {
 export const lateBefore = (scope: WorkspaceScope) =>
   new Date(scope.now().getTime() - LATE_FULFILLMENT_HOURS * HOUR);
 
-async function periodTotals(scope: WorkspaceScope, store: StoreDoc, period: PeriodRange) {
-  const [row] = await scope.aggregate<{ net: number; orders: number }>(
-    'Order',
-    salesFilter(store, period),
-    [{ $group: { _id: null, net: netSales, orders: { $sum: 1 } } }],
-  );
-  const netSalesMinor = row?.net ?? 0;
-  const orderCount = row?.orders ?? 0;
-  return {
-    period,
-    netSalesMinor,
-    orderCount,
-    averageOrderMinor: averageOrderValue(netSalesMinor, orderCount),
-  };
-}
-type PeriodRange = { from: string; to: string };
+const headline = (period: { from: string; to: string }, row: Figures) => ({
+  period,
+  netSalesMinor: row.netMinor,
+  orderCount: row.orderCount,
+  averageOrderMinor: row.averageOrderMinor,
+});
 
 export async function getSummary(scope: WorkspaceScope, query: PeriodQuery): Promise<Summary> {
-  const store = await requireStore(scope, query.store);
-  const period = { from: query.from, to: query.to };
-  const earlier = previousPeriod(period.from, period.to);
-  const [current, previous, begins, [open]] = await Promise.all([
-    periodTotals(scope, store, period),
-    periodTotals(scope, store, earlier),
-    recordsFrom(scope, store),
+  const { store } = await select(scope, query);
+  const [sales, [open]] = await Promise.all([
+    getSalesSummary(scope, query),
     scope.aggregate<{ count: number; late: number }>('Order', openOrdersFilter(store), [
       {
         $group: {
@@ -96,18 +54,15 @@ export async function getSummary(scope: WorkspaceScope, query: PeriodQuery): Pro
       },
     ]),
   ]);
-  const covered = coverage(earlier, begins);
-  const change = (now: number | null, before: number | null) =>
-    covered === 'complete' ? relativeChange(now, before) : null;
   return {
-    currency: store.currency as Currency,
-    current,
-    previous,
-    comparison: { coverage: covered, recordsFrom: begins },
+    currency: sales.currency,
+    current: headline(sales.period, sales.current),
+    previous: headline(sales.previousPeriod, sales.previous),
+    comparison: sales.comparison,
     change: {
-      netSales: change(current.netSalesMinor, previous.netSalesMinor),
-      orderCount: change(current.orderCount, previous.orderCount),
-      averageOrder: change(current.averageOrderMinor, previous.averageOrderMinor),
+      netSales: sales.change.net,
+      orderCount: sales.change.orderCount,
+      averageOrder: sales.change.averageOrder,
     },
     openFulfillment: {
       count: open?.count ?? 0,
@@ -118,57 +73,28 @@ export async function getSummary(scope: WorkspaceScope, query: PeriodQuery): Pro
 }
 
 export async function getSeries(scope: WorkspaceScope, query: PeriodQuery): Promise<Series> {
-  const store = await requireStore(scope, query.store);
-  const load = async (period: PeriodRange) => {
-    const rows = await scope.aggregate<{ _id: string; net: number; orders: number }>(
-      'Order',
-      salesFilter(store, period),
-      [
-        {
-          $group: {
-            _id: {
-              $dateToString: { date: '$orderedAt', format: '%Y-%m-%d', timezone: store.timezone },
-            },
-            net: netSales,
-            orders: { $sum: 1 },
-          },
-        },
-      ],
-    );
-    const byDay = new Map(rows.map((row) => [row._id, row]));
-    return listDays(period.from, period.to).map((day) => ({
-      day,
-      netSalesMinor: byDay.get(day)?.net ?? 0,
-      orderCount: byDay.get(day)?.orders ?? 0,
+  const { currency, current, previous } = await getSalesTrend(scope, { ...query, group: 'day' });
+  const points = (rows: SalesPoint[]) =>
+    rows.map((row) => ({
+      day: row.from,
+      netSalesMinor: row.netMinor,
+      orderCount: row.orderCount,
     }));
-  };
-  const period = { from: query.from, to: query.to };
-  const [current, previous] = await Promise.all([
-    load(period),
-    load(previousPeriod(period.from, period.to)),
-  ]);
-  return { currency: store.currency as Currency, current, previous };
+  return { currency, current: points(current), previous: points(previous) };
 }
 
 export async function getChannels(scope: WorkspaceScope, query: PeriodQuery): Promise<Channels> {
-  const store = await requireStore(scope, query.store);
-  const rows = await scope.aggregate<{ name: string; net: number; orders: number }>(
-    'Order',
-    salesFilter(store, query),
-    [
-      { $group: { _id: '$channelId', net: netSales, orders: { $sum: 1 } } },
-      ...scope.join('Channel', '_id', 'channel'),
-      { $project: { name: '$channel.name', net: 1, orders: 1 } },
-      { $sort: { net: -1, name: 1 } },
-    ],
-  );
+  const { currency, channels } = await getSalesChannels(scope, query);
   return {
-    currency: store.currency as Currency,
-    channels: rows.map((row) => ({
-      name: row.name,
-      netSalesMinor: row.net,
-      orderCount: row.orders,
-    })),
+    currency,
+    channels: channels
+      .filter((row) => row.orderCount > 0)
+      .map(({ id, name, netMinor, orderCount }) => ({
+        id,
+        name,
+        netSalesMinor: netMinor,
+        orderCount,
+      })),
   };
 }
 
