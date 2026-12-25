@@ -133,6 +133,14 @@ describe.each(Object.entries(expected.stores))('%s', (slug, store) => {
     expect(count('sync_stale')).toBe(slug.startsWith('tarnwood') ? 1 : 0);
   });
 
+  it('filters orders that count as sales', async () => {
+    const query = `${NOVEMBER}&status=sales&limit=100`;
+    const sales = await read<Orders>(slug, '/orders', query);
+    expect(sales.total).toBe(current.orderCount);
+    const cancelled = await read<Orders>(slug, '/orders', 'status=cancelled&limit=100');
+    expect(cancelled.items.every((order) => order.status === 'cancelled')).toBe(true);
+  });
+
   it('pages through every order once, newest first', async () => {
     const seen: Orders['items'] = [];
     let cursor: string | null = '';

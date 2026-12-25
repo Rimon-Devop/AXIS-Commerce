@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { allowedActions, utcRange } from '@axis/commerce-domain';
+import { allowedActions, ELIGIBLE_ORDER_STATUSES, utcRange } from '@axis/commerce-domain';
 import type {
   CustomerOptions,
   OrderDetail,
@@ -46,6 +46,11 @@ export async function listOrders(scope: WorkspaceScope, query: OrdersQuery): Pro
   // Separate conditions, so a filter narrows a queue and never replaces part of it.
   const narrowed: Record<string, unknown>[] = [];
   if (query.channel) narrowed.push({ channelId: oid(query.channel) });
+  if (query.status) {
+    narrowed.push({
+      status: query.status === 'sales' ? { $in: [...ELIGIBLE_ORDER_STATUSES] } : query.status,
+    });
+  }
   if (query.payment) narrowed.push({ paymentStatus: query.payment });
   // A cancelled order has nothing left to send, whatever its lines say.
   if (query.fulfillment) {

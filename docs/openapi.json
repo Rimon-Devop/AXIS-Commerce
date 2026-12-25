@@ -1802,6 +1802,21 @@
             }
           },
           {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sales",
+                "draft",
+                "confirmed",
+                "completed",
+                "cancelled"
+              ]
+            }
+          },
+          {
             "name": "payment",
             "in": "query",
             "required": false,

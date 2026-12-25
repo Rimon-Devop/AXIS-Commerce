@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, keepPreviousData } from '@tanstack/react-query';
-import { CreditCard, Package, Plus, Radio } from 'lucide-react';
+import { CreditCard, ListFilter, Package, Plus, Radio } from 'lucide-react';
 import { Link } from 'react-router';
 import { countDays, isDayKey } from '@axis/commerce-domain';
 import type { OrderQueues, Orders, Store } from '@axis/contracts';
@@ -28,6 +28,14 @@ const QUEUES = [
   ['late', 'Waiting over 48 hours'],
   ['unpaid', 'Awaiting payment'],
   ['draft', 'Drafts'],
+] as const;
+const STATUSES = [
+  { value: '', label: 'Any status' },
+  { value: 'sales', label: 'Counted as sales' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'cancelled', label: 'Cancelled' },
 ] as const;
 const PAYMENTS = [
   { value: '', label: 'Any payment' },
@@ -58,6 +66,10 @@ function OrderList({ store }: { store: Store }) {
   const { get: param, update } = useParamsState();
   const names = QUEUES.map(([value]) => value);
   const queue = oneOf(param('queue'), names) ?? 'all';
+  const status = oneOf(
+    param('status'),
+    STATUSES.map((o) => o.value),
+  );
   const payment = oneOf(
     param('payment'),
     PAYMENTS.map((o) => o.value),
@@ -79,6 +91,7 @@ function OrderList({ store }: { store: Store }) {
   const filters = {
     q: param('q')?.slice(0, 60),
     channel: channel ?? (queues.data ? undefined : param('channel')),
+    status,
     payment,
     fulfillment,
     from: dated ? from : undefined,
@@ -97,11 +110,12 @@ function OrderList({ store }: { store: Store }) {
     placeholderData: keepPreviousData,
   });
   const { q, ...choices } = filters;
-  const active = [choices.channel, payment, fulfillment, dated].filter(Boolean).length;
+  const active = [choices.channel, status, payment, fulfillment, dated].filter(Boolean).length;
   const clear = (also: { q?: undefined } = {}) =>
     update({
       ...also,
       channel: undefined,
+      status: undefined,
       payment: undefined,
       fulfillment: undefined,
       from: undefined,
@@ -184,6 +198,14 @@ function OrderList({ store }: { store: Store }) {
               ...channels.map((item) => ({ value: item.id, label: item.name })),
             ]}
             onChange={(value) => update({ channel: value })}
+          />
+          <Select
+            label="Status"
+            icon={ListFilter}
+            set={!!status}
+            value={status ?? ''}
+            options={STATUSES}
+            onChange={(value) => update({ status: value })}
           />
           <Select
             label="Payment"

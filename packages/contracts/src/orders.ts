@@ -24,6 +24,7 @@ import {
 } from './common';
 
 export const ORDER_QUEUES = ['open', 'ready', 'late', 'unpaid', 'draft'] as const;
+export const ORDER_STATUS_FILTERS = ['sales', ...ORDER_STATUSES] as const;
 export const ordersQuery = rangeChecks(
   z.strictObject({
     store: slug,
@@ -31,6 +32,8 @@ export const ordersQuery = rangeChecks(
     /** Order number, customer name or exact SKU. */
     q: search,
     channel: objectId.optional(),
+    /** `sales` means every order that counts towards sales. */
+    status: z.enum(ORDER_STATUS_FILTERS).optional(),
     payment: z.enum(PAYMENT_STATUSES).optional(),
     fulfillment: z.enum(FULFILLMENT_STATUSES).optional(),
     from: day.optional(),
