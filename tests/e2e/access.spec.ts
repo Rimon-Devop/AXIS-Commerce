@@ -50,14 +50,16 @@ test('planned modules are not links and unknown pages say so', async ({ page }) 
   const nav = page.getByRole('navigation', { name: 'Main' });
   await expect(nav.getByRole('link')).toHaveText([
     /^Overview/,
+    /^Sales/,
     /^Orders/,
     /^Fulfillment/,
     /^Products/,
     /^Inventory/,
     /^Customers/,
+    /^Reports/,
   ]);
   await expect(nav).toContainText('Planned, not built yet');
-  await page.goto('/app/tarnwood/reports');
+  await page.goto('/app/tarnwood/pixels');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   for (const path of ['orders/000000000000000000000000', 'products/not-an-id']) {
     await page.goto(`/app/tarnwood/${path}`);

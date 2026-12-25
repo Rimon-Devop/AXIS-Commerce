@@ -56,6 +56,12 @@ const SCREENS = [
   ['inventory/locations', 'Location list'],
   ['fulfillment', 'Orders to pack'],
   ['customers', 'Customer list'],
+  ['sales', 'Channels'],
+  ['sales?from=2026-11-01&to=2026-11-30&store=tarnwood-dhaka&measure=average&group=week', 'Trend'],
+  ['reports', 'Sales by day'],
+  ['reports?type=products', 'Sales by product'],
+  ['reports?type=orders', 'Orders'],
+  ['reports?type=stores', 'Stores'],
 ] as const;
 
 /** Visits every AXIS screen, with one order, one customer and one product opened. */
