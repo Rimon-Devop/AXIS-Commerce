@@ -1,0 +1,32 @@
+# Free hosting of the demo on Render. The database is a free MongoDB Atlas cluster.
+# Steps and limits: docs/DEPLOYMENT.md
+services:
+  - type: web
+    name: axis-commerce
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm build
+    startCommand: node apps/api/dist/server.js
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DEMO_MODE
+        value: 'true'
+      - key: DEMO_MAX_COPIES
+        value: '20'
+      - key: DEMO_SPARE_COPY
+        value: 'true'
+      - key: SEED_WHEN_EMPTY
+        value: 'true'
+      - key: RUN_WORKER
+        value: 'true'
+      - key: WORKER_CONCURRENCY
+        value: '2'
+      - key: TRUST_PROXY_HOPS
+        value: '1'

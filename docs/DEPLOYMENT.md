@@ -1,6 +1,6 @@
 # Deployment
 
-**Nothing is deployed.** This page describes how AXIS would be run and what that costs. It needs the owner's account and approval first.
+**Nothing is deployed.** This page describes how AXIS would be run and what that costs. It needs the owner's accounts first.
 
 ## What has to run
 
@@ -16,21 +16,49 @@ Run one API process. Rate limits are counted inside it, and several processes wo
 
 ## Where it could run
 
-Prices were looked up on 25 December 2026 through search results from the providers' own sites, because the pages could not be opened from the development machine. Check them before ordering. Taxes come on top.
+The owner wants free hosting for this portfolio demo. Plans and prices were looked up on 25 December 2026 through search results from the providers' own sites, because the pages could not be opened from the development machine. Check them before signing up.
 
-| Choice                             | Monthly cost                                                   | For and against                                                                                                                                                                   |
-| ---------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **One small server** (recommended) | From [€5.99 for a Hetzner CX23][hetzner]                       | Everything on one machine and the lowest price. You install updates and keep backups elsewhere yourself                                                                           |
-| Render and MongoDB Atlas Free      | From [$7 per process][render], so about $14 for API and worker | No server to look after. The free database holds [512 MB, allows 100 operations a second and has no backup][atlas]. Render's free plan has no workers and sleeps after 15 minutes |
-| Render and MongoDB Atlas Flex      | About $22 to $44                                               | As above, with [5 GB and daily backups][flex] for [$8 to $30][flex-cost]                                                                                                          |
+| Choice                                          | Cost                                   | For and against                                                                                                                                   |
+| ----------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Render Free and MongoDB Atlas Free** (chosen) | Free                                   | Runs AXIS as it is, with the worker inside the one program. [Sleeps after 15 minutes without visitors and then takes about a minute][render-free] |
+| Vercel Hobby                                    | Free                                   | No program that keeps running, and [timed jobs once a day][vercel-cron]. The background work would have to be rebuilt                             |
+| Cloudflare Workers Free                         | Free                                   | [10 ms of processor time per request][cf-limits], too little for this server. [Containers need the paid plan][cf-containers]                      |
+| GitHub Pages                                    | Free                                   | Files only, no server and no database                                                                                                             |
+| One small server                                | From [€5.99 a month][hetzner], and tax | Never sleeps. You install updates and keep backups yourself                                                                                       |
 
-AXIS was not tested on any of them. Transactions on the two Atlas plans must be tried before choosing them.
-
+[render-free]: https://render.com/docs/free
+[vercel-cron]: https://vercel.com/docs/plans/hobby
+[cf-limits]: https://developers.cloudflare.com/workers/platform/limits/
+[cf-containers]: https://developers.cloudflare.com/containers/
 [hetzner]: https://www.hetzner.com/cloud/cost-optimized/
-[render]: https://render.com/pricing
-[atlas]: https://www.mongodb.com/pricing
-[flex]: https://www.mongodb.com/docs/atlas/reference/flex-limitations/
-[flex-cost]: https://www.mongodb.com/docs/atlas/billing/atlas-flex-costs/
+
+## Free: Render and MongoDB Atlas
+
+[render.yaml](../render.yaml) holds every setting except the database address. Nobody has to run a command.
+
+1. **Database.** Create an account at MongoDB Atlas and a **Free** cluster in Singapore, next to the website (`region` in render.yaml). Add a database user with a long generated password and the role "Read and write to any database". Under network access allow `0.0.0.0/0`, because a free Render service has no address of its own. The password is then the only lock, so use it nowhere else.
+2. **Address of the database.** Choose Connect, Drivers, and copy the `mongodb+srv://…` address with the password filled in. Never put it into the repository or a chat.
+3. **Website.** Create an account at Render with GitHub, choose New, Blueprint, and this repository. Paste the address when it asks for `MONGODB_URI`. Do not add a payment method. Without one, Render [stops the service][render-bandwidth] at a limit instead of charging.
+4. **First start.** AXIS fills the empty database itself. Later starts change nothing.
+5. **Check.** Open the address, open the demo, place an order in the shop and look at **Activity**.
+
+Every push to `main` then publishes a new version.
+
+| Limit                                                           | What it means                                                                                                     |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Sleep after 15 minutes                                          | The first visitor waits about a minute and sees Render's own waiting page                                         |
+| [750 hours a month][render-free]                                | Enough for one service, even if it never sleeps                                                                   |
+| [5 GB of traffic a month][render-bandwidth]                     | Enough for thousands of visits. Beyond it the site stops until the next month                                     |
+| [512 MB, 100 operations a second in the database][atlas]        | A demo copy takes 1.7 MB. It writes 4,561 documents, and how strictly Atlas counts them is known only after a try |
+| [The database pauses after 30 days without a connection][atlas] | It has to be resumed by hand in Atlas                                                                             |
+| No backup                                                       | Nothing here needs one. An emptied database fills itself again                                                    |
+
+[render-bandwidth]: https://render.com/docs/outbound-bandwidth
+[atlas]: https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/
+
+**Not tried yet:** Atlas, Render's build, and the number of proxies in front of the service (`TRUST_PROXY_HOPS`). If it is wrong, visitors share one limit for opening demos. Check it after the first start.
+
+If the first fill is interrupted, AXIS says so in its log and does not start. Delete the database in Atlas and start the service again.
 
 ## Settings
 
@@ -44,6 +72,9 @@ Set these in the host's secret store or in a file that only the service can read
 | `SESSION_SECRET`   | `openssl rand -base64 48`. The same for API and worker. A new one ends every session     |
 | `TRUST_PROXY_HOPS` | The number of proxies in front, usually `1`. Too high lets visitors fake their address   |
 | `DEMO_MODE`        | `true` for the public demo                                                               |
+| `DEMO_SPARE_COPY`  | `true` keeps one copy ready for the next visitor. For a slow server                      |
+| `RUN_WORKER`       | `true` runs the worker inside the API program. Then leave out `pnpm start:worker`        |
+| `SEED_WHEN_EMPTY`  | `true` fills a new, empty database at the start                                          |
 | `DEMO_MAX_COPIES`  | 40 by default. Lower it on a small database                                              |
 
 ## On one server
@@ -136,6 +167,20 @@ On 25 December 2026 the built programs ran with `NODE_ENV=production` behind a l
 | Open the demo over HTTPS                | Works. Cookie `__Host-axis_session`, `Secure`, `HttpOnly`  |
 | `mongodump`, then restore to a new name | 9,498 documents restored, none failed. The file has 433 kB |
 | `SIGTERM`                               | Both programs end                                          |
+
+The free setup ran on the same day with all of its settings, a tenth of a processor and a local MongoDB 8.0.40, the version Atlas uses on its free plan.
+
+| Step                                    | Result                                  |
+| --------------------------------------- | --------------------------------------- |
+| First start with an empty database      | Filled and ready after 30 to 40 seconds |
+| Later start                             | Ready after 7 to 9 seconds              |
+| Open the demo, copy made on the spot    | 19.5 seconds                            |
+| Open the demo, copy waiting             | 0.3 seconds                             |
+| Overview, orders and shop after that    | 0.3 to 0.4 seconds each                 |
+| Memory of the one program               | At most 217 MB of the 512 MB            |
+| All integration tests on MongoDB 8.0.40 | Pass                                    |
+
+The database was not slowed down in this rehearsal, as the free one will be.
 
 A log line, without its process and machine name:
 

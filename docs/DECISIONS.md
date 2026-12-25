@@ -63,7 +63,9 @@
 61. **The start page is made of captures.** A drawing of the product would promise something. A script takes the pictures again from the running app.
 62. **Firefox runs outside Playwright.** Playwright's Firefox is a build of its own. The real one is worth more as evidence.
 63. **`pnpm seed --first` instead of a switch that allows deleting remotely.** A hosted demo needs data once, and never again.
-64. **One server is the suggested hosting.** Three processes fit into two gigabytes, and the free plans offer no worker.
+64. **One server is the suggested hosting.** Three processes fit into two gigabytes, and the free plans offer no worker. Replaced by 68.
 65. **Returns are the first extension.** They close a gap in what was there: net sales ignored them. They need no outside service.
 66. **A return counts on the day of its order.** A period then always describes the same orders, and a change of an order already works this way.
 67. **The refund comes after the goods.** Nothing is given back for goods that never arrived.
+68. **Free hosting on Render and Atlas.** The demo is a portfolio piece and may not cost anything. The worker moves into the API program there, because the free plan has no place for a second one.
+69. **One demo copy waits ready.** Making one takes a tenth of a processor 20 seconds. It is made in a quiet moment and handed to one visitor.
