@@ -68,14 +68,18 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Sign-in routes replace the session, so an old token must not block them. */
 const NO_TOKEN = new Set(['/auth/login', '/demo/sessions']);
 
-/** Writes need our own origin, JSON, and the session's token. */
+/** The one route that takes a file. A page elsewhere cannot send this type unasked. */
+const isUpload = (req: Request) =>
+  /^\/workspaces\/[^/]+\/imports$/.test(req.path) && !!req.is('text/csv');
+
+/** Writes need our own origin, JSON or an order file, and the session's token. */
 export function protectWrites(auth: AuthService, config: Config): RequestHandler {
   return (req: Request, _res, next) => {
     if (SAFE.has(req.method)) return next();
     if (req.headers.origin !== config.APP_ORIGIN) {
       throw new HttpError(403, 'ORIGIN_REJECTED', 'This request came from another site.');
     }
-    if (!req.is('application/json')) {
+    if (!req.is('application/json') && !isUpload(req)) {
       throw new HttpError(415, 'UNSUPPORTED_TYPE', 'Send JSON.');
     }
     if (NO_TOKEN.has(req.path)) return next();
@@ -90,6 +94,9 @@ export function protectWrites(auth: AuthService, config: Config): RequestHandler
 const PARSER_ERRORS: Record<string, [number, string, string]> = {
   'entity.parse.failed': [400, 'INVALID_JSON', 'The request is not valid JSON.'],
   'entity.too.large': [413, 'TOO_LARGE', 'The request is too large.'],
+  'encoding.unsupported': [415, 'UNSUPPORTED_TYPE', 'Send the request without compression.'],
+  'request.aborted': [400, 'INCOMPLETE', 'The request was not complete.'],
+  'request.size.invalid': [400, 'INCOMPLETE', 'The request was not complete.'],
 };
 
 export function errorHandler(logger: Logger): ErrorRequestHandler {

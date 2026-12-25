@@ -3,6 +3,7 @@ import path from 'node:path';
 import express, { type Express } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
+import { MAX_IMPORT_BYTES } from '@axis/commerce-domain';
 import type { Config } from './config';
 import { ping } from './db/connect';
 import { HttpError, notFound } from './http/errors';
@@ -10,7 +11,10 @@ import { errorHandler, loadSession, protectWrites, requestLog } from './http/mid
 import { Api, type RouteInfo } from './http/router';
 import { logger } from './logger';
 import { registerRoutes } from './routes';
+import { registerWebhookRoutes } from './routes/integrations';
 import { AuthService } from './services/auth';
+
+const MAX_WEBHOOK = '256kb';
 
 export interface AppOptions {
   /** Built web app to serve from the same origin. */
@@ -25,6 +29,10 @@ export interface AppOptions {
   exportLimit?: number;
   /** Batches of shop events per address in 15 minutes. */
   eventLimit?: number;
+  /** Webhooks per address in 1 minute. */
+  webhookLimit?: number;
+  /** Order files per address in 15 minutes. */
+  importLimit?: number;
   requestLimit?: number;
 }
 
@@ -82,7 +90,21 @@ export function createApp(
   v1.use('/public/stores/:storeSlug/checkout', limit(options.checkoutLimit ?? 30, 15));
   v1.use('/public/stores/:storeSlug/events', limit(options.eventLimit ?? 300, 15));
   v1.post('/workspaces/:workspaceSlug/reports/exports', limit(options.exportLimit ?? 60, 15));
+  v1.post('/workspaces/:workspaceSlug/imports', limit(options.importLimit ?? 30, 15));
+  v1.use('/webhooks', limit(options.webhookLimit ?? 300, 1));
   v1.use(limit(options.requestLimit ?? 600, 1));
+
+  // A signature covers the exact bytes, so webhooks are read before any parser.
+  // They come from other servers and have no session, origin or token to check.
+  const hooks = new Api(auth);
+  registerWebhookRoutes(hooks, config);
+  v1.use('/webhooks', express.raw({ type: () => true, limit: MAX_WEBHOOK, inflate: false }));
+  v1.use(hooks.router);
+
+  v1.post(
+    '/workspaces/:workspaceSlug/imports',
+    express.raw({ type: 'text/csv', limit: MAX_IMPORT_BYTES, inflate: false }),
+  );
   v1.use(express.json({ limit: '32kb' }));
   v1.use(loadSession(auth, config));
   v1.use(protectWrites(auth, config));
@@ -108,5 +130,5 @@ export function createApp(
     });
   }
   app.use(errorHandler(logger));
-  return { app, routes: api.routes };
+  return { app, routes: [...hooks.routes, ...api.routes] };
 }

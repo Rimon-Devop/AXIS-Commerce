@@ -7,7 +7,7 @@ import { connect, disconnect } from '../apps/api/src/db/connect';
 import { buildSeed } from '../apps/api/src/seed/data';
 import { loadSeed } from '../apps/api/src/seed/load';
 import { hashPassword } from '../apps/api/src/services/auth';
-import { startDispatcher } from '../apps/api/src/services/dispatch';
+import { startWorker } from '../apps/api/src/worker/worker';
 import { E2E_ORIGIN, E2E_PASSWORD, E2E_PORT } from '../tests/e2e/settings';
 import { startReplicaSet } from './mongo';
 
@@ -32,15 +32,19 @@ const { app } = createApp(config, {
   checkoutLimit: 10_000,
   exportLimit: 10_000,
   eventLimit: 10_000,
+  webhookLimit: 10_000,
+  importLimit: 10_000,
   requestLimit: 100_000,
 });
-startDispatcher((error) => console.error(error));
+const worker = startWorker({ poll: 200, planEvery: 1000 });
 const server = app.listen(E2E_PORT, '127.0.0.1');
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     server.closeAllConnections();
     server.close();
-    void disconnect()
+    void worker
+      .stop()
+      .then(disconnect)
       .then(() => mongo.stop())
       .then(() => process.exit(0));
   });

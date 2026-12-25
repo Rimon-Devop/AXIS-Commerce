@@ -14,6 +14,8 @@ interface Spec<Q extends z.ZodType, B extends z.ZodType, R extends z.ZodType> {
   body?: B;
   /** Applied on the way out, so fields outside the contract never leave the server. */
   response?: R;
+  /** The route reads the bytes of the request itself. */
+  upload?: 'text/csv' | 'application/json';
   /** Sends the result as a file to download. */
   file?: true;
 }

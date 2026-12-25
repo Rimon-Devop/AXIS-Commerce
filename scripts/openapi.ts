@@ -51,6 +51,18 @@ for (const route of routes) {
     description: `Access: ${route.access}.`,
     ...(route.access === 'public' ? { security: [] } : {}),
     parameters,
+    ...(route.upload
+      ? {
+          requestBody: {
+            required: true,
+            content: {
+              [route.upload]: {
+                schema: { type: route.upload === 'text/csv' ? 'string' : 'object' },
+              },
+            },
+          },
+        }
+      : {}),
     ...(route.body
       ? { requestBody: { required: true, content: content(route.body, 'input') } }
       : {}),
