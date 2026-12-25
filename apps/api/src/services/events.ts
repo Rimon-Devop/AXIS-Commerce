@@ -25,6 +25,7 @@ import { HttpError, notFound } from '../http/errors';
 import { dispatch } from './dispatch';
 import { afterCursor, encodeCursor } from './shared';
 import { requireSource } from './sources';
+import { sourcesOf } from './tracking';
 
 const DRAWN = 300;
 const NEWEST = { $sort: { at: -1, _id: -1 } } as const;
@@ -175,7 +176,7 @@ export async function getEvent(scope: WorkspaceScope, id: string): Promise<Track
   if (!store) throw notFound('Event not found.');
   const [deliveries, sources, order] = await Promise.all([
     scope.find('EventDelivery', { trackingEventId: event._id }),
-    scope.find('TrackingSource', { storeId: store._id }),
+    sourcesOf(scope, store),
     event.orderId && scope.permissions.has('orders:read')
       ? scope.findOne('Order', { _id: event.orderId })
       : null,
@@ -195,9 +196,9 @@ export async function getEvent(scope: WorkspaceScope, id: string): Promise<Track
     })),
     order: order && { id: String(order._id), orderNo: order.orderNo },
     payload: payloadOf(event),
-    deliveries: deliveries.flatMap((delivery) => {
-      const source = sources.find((item) => item._id.equals(delivery.sourceId));
-      if (!source) return [];
+    deliveries: sources.flatMap((source) => {
+      const delivery = deliveries.find((item) => item.sourceId.equals(source._id));
+      if (!delivery) return [];
       const { state, reason, attempts, dueAt } = delivery;
       const wait = dueAt ? Math.ceil((dueAt.getTime() - Date.now()) / 1000) : null;
       return [
