@@ -20,6 +20,7 @@ export * from './inventory';
 export * from './orders';
 export * from './sales';
 export * from './shop';
+export * from './tracking';
 export { MAX_RANGE_DAYS, type Comparison } from './common';
 
 export const errorSchema = z.object({

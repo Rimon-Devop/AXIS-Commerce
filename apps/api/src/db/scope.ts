@@ -6,6 +6,7 @@ import {
   Command,
   Counter,
   Customer,
+  EventDelivery,
   Fulfillment,
   InventoryBalance,
   Location,
@@ -17,6 +18,8 @@ import {
   Receipt,
   Reservation,
   StoreModel,
+  TrackingEvent,
+  TrackingSource,
   Variant,
   type AuditDoc,
   type BalanceDoc,
@@ -24,6 +27,7 @@ import {
   type CommandDoc,
   type CounterDoc,
   type CustomerDoc,
+  type EventDeliveryDoc,
   type FulfillmentDoc,
   type LocationDoc,
   type MovementDoc,
@@ -34,6 +38,8 @@ import {
   type ReceiptDoc,
   type ReservationDoc,
   type StoreDoc,
+  type TrackingEventDoc,
+  type TrackingSourceDoc,
   type VariantDoc,
   type WorkspaceDoc,
 } from './models';
@@ -45,6 +51,7 @@ export const TENANT_MODELS = {
   Command,
   Counter,
   Customer,
+  EventDelivery,
   Fulfillment,
   InventoryBalance,
   Location,
@@ -56,6 +63,8 @@ export const TENANT_MODELS = {
   Receipt,
   Reservation,
   Store: StoreModel,
+  TrackingEvent,
+  TrackingSource,
   Variant,
 } as const;
 type TenantModel = keyof typeof TENANT_MODELS;
@@ -66,6 +75,7 @@ interface Docs {
   Command: CommandDoc;
   Counter: CounterDoc;
   Customer: CustomerDoc;
+  EventDelivery: EventDeliveryDoc;
   Fulfillment: FulfillmentDoc;
   InventoryBalance: BalanceDoc;
   Location: LocationDoc;
@@ -77,6 +87,8 @@ interface Docs {
   Receipt: ReceiptDoc;
   Reservation: ReservationDoc;
   Store: StoreDoc;
+  TrackingEvent: TrackingEventDoc;
+  TrackingSource: TrackingSourceDoc;
   Variant: VariantDoc;
 }
 
@@ -114,6 +126,17 @@ export class WorkspaceScope {
 
   now(): Date {
     return this.workspace.referenceAt ?? new Date();
+  }
+
+  /**
+   * The demo clock stands still, but tracking events need an order in time. For
+   * them it runs on from the moment the workspace was made, for six hours at most.
+   */
+  eventTime(): Date {
+    if (!this.workspace.referenceAt) return new Date();
+    const { createdAt } = this.workspace as WorkspaceDoc & { createdAt?: Date };
+    const passed = createdAt ? Date.now() - createdAt.getTime() : 0;
+    return new Date(this.now().getTime() + Math.min(Math.max(passed, 0), 6 * 3_600_000));
   }
 
   stores(): Promise<StoreDoc[]> {
@@ -223,3 +246,7 @@ export class WorkspaceScope {
     ];
   }
 }
+
+/** For work nobody in the workspace asked for, such as the public shop. It holds no permission. */
+export const systemScope = (workspace: WorkspaceDoc, name: string, requestId: string) =>
+  new WorkspaceScope(workspace, 'viewer', new Set(), { id: null, name, requestId });

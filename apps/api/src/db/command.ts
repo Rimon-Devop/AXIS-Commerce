@@ -110,7 +110,7 @@ export async function audit(
   tx: ClientSession,
   entry: {
     action: string;
-    resourceType: 'order' | 'product' | 'inventory' | 'location' | 'customer' | 'report';
+    resourceType: 'order' | 'product' | 'inventory' | 'location' | 'customer' | 'report' | 'source';
     resourceId: unknown;
     summary: string;
   },

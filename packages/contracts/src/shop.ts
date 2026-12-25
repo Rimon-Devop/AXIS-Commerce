@@ -51,7 +51,7 @@ export const shopProductSchema = z.object({
 export type ShopProduct = z.infer<typeof shopProductSchema>;
 export type ShopVariant = ShopProduct['variants'][number];
 
-const basket = z
+export const basket = z
   .array(z.strictObject({ sku, quantity: z.int().min(1).max(SHOP_MAX_QUANTITY) }))
   .min(1, 'The cart is empty.')
   .max(SHOP_MAX_LINES, `A cart holds up to ${SHOP_MAX_LINES} different products.`)
@@ -98,6 +98,17 @@ export const cartSchema = z.object({
 export type Cart = z.infer<typeof cartSchema>;
 export type CartLine = Cart['lines'][number];
 
+/** Random names from the browser. They say nothing about the person. */
+export const occurrenceId = z.string().regex(/^[\w-]{16,64}$/);
+export const consentAnswers = { analytics: z.boolean(), marketing: z.boolean() };
+/** The visitor's choice together with a random name for this visit. */
+export const visitInput = z.strictObject({
+  visit: occurrenceId,
+  version: z.int(),
+  ...consentAnswers,
+});
+export type VisitInput = z.infer<typeof visitInput>;
+
 /**
  * There is deliberately no field for a price, a name, an address or a card.
  * The total is only compared with the server's own, never used.
@@ -108,7 +119,9 @@ export const checkoutInput = z.strictObject({
   payment: z.enum(['approve', 'decline']),
 });
 export type CheckoutInput = z.input<typeof checkoutInput>;
-export const checkoutSchema = z.object({ receiptToken: z.string() });
+export const checkoutSchema = z.object({
+  receiptToken: z.string(),
+});
 export type Checkout = z.infer<typeof checkoutSchema>;
 
 export const receiptSchema = z.object({

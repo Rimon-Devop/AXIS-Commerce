@@ -789,6 +789,52 @@
         },
         "ordersSha256": "8bbc8b48fb0a426b59747ba4c3b7e7221944505c60497d0568d173123edfcd57"
       },
+      "tracking": {
+        "Shop visits": {
+          "visits": [
+            89,
+            67,
+            44,
+            33,
+            27
+          ],
+          "purchases": 27,
+          "valueMinor": 272240,
+          "blocked": 7,
+          "failed": 0,
+          "repeated": 8,
+          "lastDay": {
+            "browser": 34,
+            "server": 2,
+            "repeated": 0,
+            "events": 35,
+            "blocked": 1,
+            "failed": 0
+          }
+        },
+        "Meta simulator": {
+          "visits": [
+            74,
+            57,
+            37,
+            28,
+            24
+          ],
+          "purchases": 24,
+          "valueMinor": 234340,
+          "blocked": 59,
+          "failed": 18,
+          "repeated": 8,
+          "lastDay": {
+            "browser": 34,
+            "server": 2,
+            "repeated": 0,
+            "events": 35,
+            "blocked": 5,
+            "failed": 0
+          }
+        }
+      },
       "openFulfillment": 12,
       "lateFulfillment": 4,
       "unpaid": 3,
@@ -1158,6 +1204,7 @@
         },
         "ordersSha256": "fbfbe38b2e8cf0ef6cf930ea57b50e2f4f864e836f2f84acd34f0f5c3644f747"
       },
+      "tracking": {},
       "openFulfillment": 0,
       "lateFulfillment": 0,
       "unpaid": 0,
@@ -1311,6 +1358,52 @@
         "drafts": 0,
         "products": {},
         "ordersSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "tracking": {
+        "Shop visits": {
+          "visits": [
+            18,
+            13,
+            12,
+            6,
+            5
+          ],
+          "purchases": 5,
+          "valueMinor": 26215,
+          "blocked": 0,
+          "failed": 0,
+          "repeated": 1,
+          "lastDay": {
+            "browser": 14,
+            "server": 0,
+            "repeated": 0,
+            "events": 14,
+            "blocked": 0,
+            "failed": 0
+          }
+        },
+        "Meta simulator": {
+          "visits": [
+            15,
+            10,
+            9,
+            5,
+            4
+          ],
+          "purchases": 4,
+          "valueMinor": 25015,
+          "blocked": 8,
+          "failed": 8,
+          "repeated": 1,
+          "lastDay": {
+            "browser": 14,
+            "server": 0,
+            "repeated": 0,
+            "events": 14,
+            "blocked": 0,
+            "failed": 0
+          }
+        }
       },
       "openFulfillment": 1,
       "lateFulfillment": 1,

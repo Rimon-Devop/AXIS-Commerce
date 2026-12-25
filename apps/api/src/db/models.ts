@@ -1,12 +1,18 @@
 import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 import {
+  BEHAVIOURS,
+  BLOCK_REASONS,
+  CONSENT_RULES,
   CURRENCIES,
+  DELIVERY_STATES,
+  EVENT_NAMES,
   FULFILLMENT_STATUSES,
   MOVEMENT_TYPES,
   ORDER_STATUSES,
   PAYMENT_STATUSES,
+  PROVIDERS,
 } from '@axis/commerce-domain';
-import { ROLES } from '@axis/contracts';
+import { ROLES, SHOP_PAGES } from '@axis/contracts';
 
 const currencies = Object.keys(CURRENCIES);
 const options = { timestamps: true, strict: 'throw' } as const;
@@ -364,7 +370,7 @@ const auditSchema = new Schema(
     action: text,
     resourceType: {
       type: String,
-      enum: ['order', 'product', 'inventory', 'location', 'customer', 'report'],
+      enum: ['order', 'product', 'inventory', 'location', 'customer', 'report', 'source'],
       required: true,
     },
     resourceId: { type: Schema.Types.ObjectId, required: true },
@@ -396,6 +402,106 @@ const commandSchema = new Schema(
 commandSchema.index({ workspaceId: 1, key: 1 }, { unique: true });
 commandSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+// Tracking. Everything here is simulated and stays inside AXIS.
+const sourceSchema = new Schema(
+  {
+    workspaceId,
+    storeId: id('Store'),
+    provider: { type: String, enum: PROVIDERS, required: true, immutable: true },
+    name: text,
+    publicId: { ...text, immutable: true },
+    events: { type: [{ type: String, enum: EVENT_NAMES }], required: true },
+    consent: { type: String, enum: CONSENT_RULES, required: true },
+    behaviour: { type: String, enum: BEHAVIOURS, required: true },
+    state: { type: String, enum: ['active', 'paused'], default: 'active', required: true },
+    version: { ...whole(0), default: 0 },
+  },
+  { ...options, collection: 'pixelConfigs' },
+);
+sourceSchema.index({ workspaceId: 1, storeId: 1, name: 1 }, { unique: true });
+
+/** One real occurrence, however many copies of it arrive. */
+const trackingEventSchema = new Schema(
+  {
+    workspaceId,
+    storeId: id('Store'),
+    name: { type: String, enum: EVENT_NAMES, required: true },
+    eventId: text,
+    at: { type: Date, required: true },
+    test: { type: Boolean, default: false, required: true },
+    consent: {
+      type: new Schema(
+        {
+          analytics: { type: Boolean, required: true },
+          marketing: { type: Boolean, required: true },
+        },
+        { _id: false, strict: 'throw' },
+      ),
+      required: true,
+    },
+    /** The first few arrivals. The counters below cover all of them. */
+    arrivals: [
+      new Schema(
+        {
+          from: { type: String, enum: ['browser', 'server'], required: true },
+          at: { type: Date, required: true },
+          repeated: { type: Boolean, required: true },
+        },
+        { _id: false, strict: 'throw' },
+      ),
+    ],
+    repeats: { ...whole(0), default: 0 },
+    // Null when the visitor said no. Only the decision is kept then.
+    visit: { type: String, default: null },
+    page: { type: String, enum: [...SHOP_PAGES, null], default: null },
+    items: {
+      type: [new Schema({ sku: text, quantity: whole(1) }, { _id: false, strict: 'throw' })],
+      default: [],
+    },
+    currency: { type: String, enum: [...currencies, null], default: null },
+    valueMinor: { type: Number, default: null },
+    orderId: { type: Schema.Types.ObjectId, ref: 'Order', default: null },
+  },
+  { ...options, collection: 'trackingEvents' },
+);
+trackingEventSchema.index({ workspaceId: 1, storeId: 1, name: 1, eventId: 1 }, { unique: true });
+
+/** What one source was given of one event. The unique index allows it once. */
+const deliverySchema = new Schema(
+  {
+    workspaceId,
+    storeId: id('Store'),
+    sourceId: id('TrackingSource'),
+    trackingEventId: id('TrackingEvent'),
+    // Copied from the event, so lists and the funnel read one collection.
+    name: { type: String, enum: EVENT_NAMES, required: true },
+    eventId: text,
+    at: { type: Date, required: true },
+    test: { type: Boolean, default: false, required: true },
+    visit: { type: String, default: null },
+    state: { type: String, enum: DELIVERY_STATES, required: true },
+    reason: { type: String, enum: [...BLOCK_REASONS, null], default: null },
+    attempts: [
+      new Schema(
+        { at: { type: Date, required: true }, ok: { type: Boolean, required: true }, answer: text },
+        { _id: false, strict: 'throw' },
+      ),
+    ],
+    /** Real time, unlike the demo times above. Null unless queued. */
+    dueAt: { type: Date, default: null },
+    /** Raised by every claim, so two workers never settle the same try. */
+    claim: { ...whole(0), default: 0 },
+  },
+  { ...options, collection: 'eventDeliveries' },
+);
+deliverySchema.index(
+  { workspaceId: 1, storeId: 1, sourceId: 1, name: 1, eventId: 1 },
+  { unique: true },
+);
+deliverySchema.index({ workspaceId: 1, sourceId: 1, at: -1, _id: -1 });
+deliverySchema.index({ workspaceId: 1, trackingEventId: 1 });
+deliverySchema.index({ dueAt: 1 }, { partialFilterExpression: { state: 'queued' } });
+
 export const User = model('User', userSchema);
 export const SessionModel = model('Session', sessionSchema);
 export const WorkspaceModel = model('Workspace', workspaceSchema);
@@ -415,6 +521,9 @@ export const Payment = model('Payment', paymentSchema);
 export const Receipt = model('Receipt', receiptSchema);
 export const Note = model('Note', noteSchema);
 export const AuditLog = model('AuditLog', auditSchema);
+export const TrackingSource = model('TrackingSource', sourceSchema);
+export const TrackingEvent = model('TrackingEvent', trackingEventSchema);
+export const EventDelivery = model('EventDelivery', deliverySchema);
 export const Counter = model('Counter', counterSchema);
 export const Command = model('Command', commandSchema);
 
@@ -435,5 +544,8 @@ export type PaymentDoc = Doc<typeof paymentSchema>;
 export type ReceiptDoc = Doc<typeof receiptSchema>;
 export type NoteDoc = Doc<typeof noteSchema>;
 export type AuditDoc = Doc<typeof auditSchema>;
+export type TrackingSourceDoc = Doc<typeof sourceSchema>;
+export type TrackingEventDoc = Doc<typeof trackingEventSchema>;
+export type EventDeliveryDoc = Doc<typeof deliverySchema>;
 export type CounterDoc = Doc<typeof counterSchema>;
 export type CommandDoc = Doc<typeof commandSchema>;

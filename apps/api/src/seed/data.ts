@@ -4,6 +4,7 @@ import { allocateDiscount, applyBasisPoints, sumMinor, type Currency } from '@ax
 import type { Role } from '@axis/contracts';
 
 import { DHAKA_CATALOG, HOME_CATALOG, NORTHGATE_CATALOG, type CatalogEntry } from './catalog';
+import { buildEvents } from './events';
 import { buildLedger, type Ledger, type Person, type Row } from './ledger';
 
 export const DEMO_EMAIL = 'demo-viewer@example.test';
@@ -14,8 +15,8 @@ const DAY = 24 * HOUR;
 const TAX_BASIS_POINTS = 800;
 
 /** Same name, same ID, on every machine. */
-const oid = (name: string): Types.ObjectId =>
-  new mongoose.Types.ObjectId(createHash('sha256').update(name).digest('hex').slice(0, 24));
+const hex = (name: string) => createHash('sha256').update(name).digest('hex');
+const oid = (name: string): Types.ObjectId => new mongoose.Types.ObjectId(hex(name).slice(0, 24));
 
 /** Small seeded generator (mulberry32). Not for security. */
 function random(seed: number) {
@@ -180,6 +181,9 @@ export interface SeedData extends Ledger {
   orders: SeedOrder[];
   notes: Row[];
   counters: Row[];
+  sources: Row[];
+  trackingEvents: Row[];
+  deliveries: Row[];
 }
 
 interface SeedVariant {
@@ -302,6 +306,9 @@ const emptySeed = (): SeedData => ({
   audits: [],
   notes: [],
   counters: [],
+  sources: [],
+  trackingEvents: [],
+  deliveries: [],
 });
 
 /** Adds one workspace. The key decides every ID, so a copy shares none with its original. */
@@ -484,6 +491,22 @@ function addWorkspace(
         prefix: store.prefix,
         orderNumber: 1000 + orders.length,
       });
+      const storefront = oid(`${storeKey}:channel:storefront`);
+      const events = buildEvents({
+        workspaceId,
+        storeId,
+        orders: orders.filter((order) => order.channelId.equals(storefront)),
+        variants,
+        currency,
+        until: REFERENCE_AT,
+        browsing: store.shopOpen ? [3, 6] : [0, 1],
+        oid,
+        hex,
+        rng: random(plan.seed + position + 3000),
+      });
+      data.sources.push(...events.sources);
+      data.trackingEvents.push(...events.trackingEvents);
+      data.deliveries.push(...events.deliveries);
     }
     const waitingLongest = orders.find((order) => order.status === 'confirmed');
     if (waitingLongest) {

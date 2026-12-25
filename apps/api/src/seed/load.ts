@@ -6,6 +6,7 @@ import {
   Command,
   Counter,
   Customer,
+  EventDelivery,
   Fulfillment,
   InventoryBalance,
   Location,
@@ -19,6 +20,8 @@ import {
   Reservation,
   SessionModel,
   StoreModel,
+  TrackingEvent,
+  TrackingSource,
   User,
   Variant,
   WorkspaceModel,
@@ -44,6 +47,9 @@ const MODELS: Record<keyof SeedData, unknown> = {
   audits: AuditLog,
   notes: Note,
   counters: Counter,
+  sources: TrackingSource,
+  trackingEvents: TrackingEvent,
+  deliveries: EventDelivery,
 };
 
 /** Replaces the seeded collections. Callers decide whether that is allowed. */

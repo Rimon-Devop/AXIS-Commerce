@@ -80,6 +80,64 @@ def sales(orders, zone, first, last):
     }
 
 
+STEPS = ["PageView", "ViewContent", "AddToCart", "InitiateCheckout", "Purchase"]
+
+
+def tracking(store, zone, first, last):
+    """Funnel and last day of each source, from the events and the visitors' answers."""
+    orders = {o["_id"]: o for o in raw["orders"]}
+    events = {e["_id"]: e for e in raw["trackingEvents"] if e["storeId"] == store["_id"]}
+    assert len({(e["name"], e["eventId"]) for e in events.values()}) == len(events)
+    out = {}
+    for source in raw["sources"]:
+        if source["storeId"] != store["_id"]:
+            continue
+        given = [d for d in raw["deliveries"] if d["sourceId"] == source["_id"]]
+        assert sorted(d["trackingEventId"] for d in given) == sorted(events)
+        visits, bought = defaultdict(set), []
+        latest = {"browser": 0, "server": 0, "repeated": 0, "events": 0, "blocked": 0, "failed": 0}
+        blocked = failed = repeats = 0
+        for delivery in given:
+            event = events[delivery["trackingEventId"]]
+            answers = event["consent"]
+            allowed = answers[source["consent"]]
+            assert (delivery["reason"] == "consent") == (not allowed), delivery["_id"]
+            if not any(answers.values()):
+                # Only the decision is kept, nothing that leads to a person or an order.
+                assert event["visit"] is None and "orderId" not in event and "valueMinor" not in event
+            seen = [a["from"] for a in event["arrivals"]]
+            extra = len(seen) - len(set(seen))
+            assert extra == event["repeats"], event["_id"]
+            lost = allowed and not delivery["attempts"][-1]["ok"]
+            if instant(event["at"]) >= now - timedelta(hours=24):
+                latest["events"] += 1
+                latest["repeated"] += extra
+                latest["blocked"] += not allowed
+                latest["failed"] += lost
+                for origin in set(seen):
+                    latest[origin] += 1
+            if not first <= instant(event["at"]).astimezone(zone).date() <= last:
+                continue
+            repeats += extra
+            blocked += not allowed
+            failed += lost
+            if allowed and not lost:
+                visits[event["visit"]].add(STEPS.index(event["name"]))
+                if event["name"] == "Purchase":
+                    lines = orders[event["orderId"]]["items"]
+                    bought.append(sum(i["unitPriceMinor"] * i["quantity"] - i["discountMinor"] for i in lines))
+        out[source["name"]] = {
+            "visits": [sum(1 for v in visits.values() if max(v) >= i) for i in range(len(STEPS))],
+            "purchases": len(bought),
+            "valueMinor": sum(bought),
+            "blocked": blocked,
+            "failed": failed,
+            "repeated": repeats,
+            "lastDay": latest,
+        }
+    return out
+
+
 result = {"referenceAt": raw["referenceAt"], "orderDocuments": len(raw["orders"]), "stores": {}}
 for store in raw["stores"]:
     zone = ZoneInfo(store["timezone"])
@@ -155,6 +213,7 @@ for store in raw["stores"]:
         "previous": period(orders, zone, date(2026, 10, 2), date(2026, 10, 31)),
         "sales": sales(orders, zone, date(2026, 11, 1), date(2026, 11, 30)),
         "salesBefore": sales(orders, zone, date(2026, 10, 2), date(2026, 10, 31)),
+        "tracking": tracking(store, zone, date(2026, 11, 17), date(2026, 11, 30)),
         "openFulfillment": len(waiting),
         "lateFulfillment": sum(
             1 for o in waiting if now - instant(o["orderedAt"]) >= timedelta(hours=48)
