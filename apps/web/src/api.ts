@@ -37,11 +37,11 @@ async function call<T>(method: Method, path: string, body?: unknown, key?: strin
       ...(method !== 'GET'
         ? {
             headers: {
-              'Content-Type': 'application/json',
+              'Content-Type': body instanceof Blob ? 'text/csv' : 'application/json',
               ...(session ? { 'X-CSRF-Token': session.csrfToken } : {}),
               ...(key ? { 'Idempotency-Key': key } : {}),
             },
-            body: JSON.stringify(body ?? {}),
+            body: body instanceof Blob ? body : JSON.stringify(body ?? {}),
           }
         : {}),
     });
