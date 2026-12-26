@@ -102,6 +102,22 @@ async function follow(wide: boolean) {
   await context.close();
 }
 await Promise.all([follow(true), follow(false)]);
+/** The picture that chat programs show beside a link, and the icon for a phone's home screen. */
+async function share() {
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 630 },
+    baseURL: E2E_ORIGIN,
+  });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  const folder = path.resolve('apps/web/public');
+  await page.screenshot({ path: path.join(folder, 'share.jpg'), type: 'jpeg', quality: 86 });
+  await page.setViewportSize({ width: 180, height: 180 });
+  await page.goto('/favicon.svg');
+  await page.screenshot({ path: path.join(folder, 'apple-touch-icon.png') });
+}
+
+await share();
 await browser.close();
 const file = path.resolve('apps/web/src/pages/intro-sizes.json');
 writeFileSync(file, `${JSON.stringify(sizes, Object.keys(sizes).sort(), 2)}\n`);

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import compression from 'compression';
 import express, { type Express } from 'express';
@@ -131,9 +131,14 @@ export function createApp(
       express.static(path.join(root, 'assets'), { immutable: true, maxAge: '1y' }),
     );
     app.use(express.static(root, { index: false }));
+    // A shared link needs the complete address of its picture.
+    const html = readFileSync(path.join(root, 'index.html'), 'utf8').replaceAll(
+      '__ORIGIN__',
+      config.APP_ORIGIN,
+    );
     app.get('/{*path}', (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(root, 'index.html'));
+      res.type('html').send(html);
     });
   }
   app.use(errorHandler(logger));
